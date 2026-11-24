@@ -1,0 +1,13 @@
+# Keep environment variables out of version control
+/generated/prisma
+node_modules/
+.next/
+out/
+dist/
+build/
+.env
+.env.*
+!.env.example
+coverage/
+apps/api/src/generated/prisma/
+.DS_Store
