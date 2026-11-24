@@ -11,3 +11,6 @@ build/
 coverage/
 apps/api/src/generated/prisma/
 .DS_Store
+.agents/
+.claude/
+.windsurf/
