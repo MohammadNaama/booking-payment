@@ -11,6 +11,7 @@
     "dev": "concurrently -k -n WEB,API -c blue,green \"npm run dev --workspace=@quickbook/web\" \"npm run dev --workspace=@quickbook/api\"",
     "dev:web": "npm run dev --workspace=@quickbook/web",
     "dev:api": "npm run dev --workspace=@quickbook/api",
+    "db:seed": "prisma db seed",
     "build": "npm run build --workspace=@quickbook/web && npm run build --workspace=@quickbook/api"
   },
   "devDependencies": {

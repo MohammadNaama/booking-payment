@@ -104,6 +104,7 @@ model Booking {
   createdAt          DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
 
+  // The partial unique index for active slot reservations is maintained in the SQL migration.
   @@index([availabilitySlotId, status])
   @@index([customerEmail, createdAt])
   @@index([status, expiresAt])
