@@ -28,3 +28,17 @@ export class BookingConflictError extends AppError {
     this.name = "BookingConflictError";
   }
 }
+
+export class PaymentConflictError extends AppError {
+  constructor(message = "لا يمكن بدء عملية الدفع بهذه الحالة") {
+    super(409, message);
+    this.name = "PaymentConflictError";
+  }
+}
+
+export class PaymentProviderError extends AppError {
+  constructor(message = "تعذّر الوصول إلى بوابة الدفع التجريبية") {
+    super(502, message);
+    this.name = "PaymentProviderError";
+  }
+}

@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import { bookingsRouter } from "./modules/bookings/bookings.routes";
+import { paymentsRouter } from "./modules/payments/payments.routes";
 import { servicesRouter } from "./modules/services/services.routes";
 import { httpErrorHandler } from "./shared/http-error-handler";
 
@@ -19,5 +20,6 @@ app.get("/health", (_request, response) => {
 
 app.use("/api/v1/services", servicesRouter);
 app.use("/api/v1/bookings", bookingsRouter);
+app.use("/api/v1/payments", paymentsRouter);
 
 app.use(httpErrorHandler);
