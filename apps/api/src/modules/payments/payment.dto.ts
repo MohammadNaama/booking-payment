@@ -10,10 +10,18 @@ export const mockPaymentOutcomes = [
 
 export type MockPaymentOutcome = (typeof mockPaymentOutcomes)[number];
 
-export interface StartPaymentDto {
-  bookingCode: string;
-  outcome: MockPaymentOutcome;
-}
+export type PaymentProviderChoice = "MOCK" | "STRIPE" | "PAYPAL";
+
+export type StartPaymentDto =
+  | {
+      bookingCode: string;
+      provider: "MOCK";
+      outcome: MockPaymentOutcome;
+    }
+  | {
+      bookingCode: string;
+      provider: "STRIPE" | "PAYPAL";
+    };
 
 export interface MockProviderEventDto {
   eventId: string;
@@ -55,18 +63,41 @@ function isMockPaymentOutcome(value: unknown): value is MockPaymentOutcome {
   );
 }
 
+function isPaymentProviderChoice(
+  value: string,
+): value is PaymentProviderChoice {
+  return value === "MOCK" || value === "STRIPE" || value === "PAYPAL";
+}
+
 export function parseStartPaymentDto(value: unknown): StartPaymentDto {
   const input = asRecord(value);
-  const outcome = input.outcome;
+  const rawProvider =
+    input.provider ?? process.env.PAYMENT_PROVIDER ?? "MOCK";
+  const provider =
+    typeof rawProvider === "string" ? rawProvider.toUpperCase() : "";
 
-  if (!isMockPaymentOutcome(outcome)) {
-    throw new ValidationError("اختر نتيجة دفع تجريبية صالحة");
+  if (!isPaymentProviderChoice(provider)) {
+    throw new ValidationError("اختر مزود دفع تجريبيًا صالحًا");
   }
 
-  return {
-    bookingCode: requiredString(input.bookingCode, "رقم الحجز", 64),
-    outcome,
-  };
+  const bookingCode = requiredString(input.bookingCode, "رقم الحجز", 64);
+
+  if (provider === "MOCK") {
+    const outcome = input.outcome ?? "SUCCESS";
+    if (!isMockPaymentOutcome(outcome)) {
+      throw new ValidationError("اختر نتيجة دفع تجريبية صالحة");
+    }
+
+    return { bookingCode, provider, outcome };
+  }
+
+  if (input.outcome !== undefined) {
+    throw new ValidationError(
+      "لا تحدد نتيجة محاكاة عند استخدام مزود دفع خارجي",
+    );
+  }
+
+  return { bookingCode, provider };
 }
 
 export function parseIdempotencyKey(value: unknown): string {

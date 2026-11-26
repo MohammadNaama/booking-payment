@@ -14,6 +14,9 @@ export type ProviderPaymentStatus =
 export interface ProviderPaymentRequest {
   paymentId: string;
   idempotencyKey: string;
+  bookingCode: string;
+  customerName: string;
+  customerEmail: string;
   amount: string;
   currency: string;
 }
@@ -24,17 +27,26 @@ export interface ProviderPaymentResult {
   eventId: string;
   status: ProviderPaymentStatus;
   message: string;
+  checkoutUrl?: string;
 }
 
 export interface ProviderPaymentEvent {
   provider: PaymentProviderName;
   providerReference: string;
   eventId: string;
-  status: Exclude<
-    ProviderPaymentStatus,
-    typeof PaymentStatus.PROCESSING
-  >;
+  status: ProviderPaymentStatus;
   message: string;
+}
+
+export interface ProviderWebhookContext {
+  headers: Readonly<Record<string, string | undefined>>;
+  rawBody?: Buffer;
+}
+
+export interface CapturePaymentRequest {
+  paymentId: string;
+  providerReference: string;
+  idempotencyKey: string;
 }
 
 export interface PaymentProvider {
@@ -42,10 +54,13 @@ export interface PaymentProvider {
   initiatePayment(
     request: ProviderPaymentRequest,
   ): Promise<ProviderPaymentResult>;
+  capturePayment?(
+    request: CapturePaymentRequest,
+  ): Promise<ProviderPaymentResult>;
   verifyAndParseEvent(
     payload: unknown,
-    signature?: string,
-  ): Promise<ProviderPaymentEvent>;
+    context: ProviderWebhookContext,
+  ): Promise<ProviderPaymentEvent | null>;
 }
 
 export type { MockPaymentOutcome };

@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import Stripe from "stripe";
+import { PaymentStatus } from "../../generated/prisma/client";
+import { PaymentWebhookVerificationError } from "../../shared/app-error";
+import { StripePaymentGateway } from "./stripe-payment.provider";
+
+const webhookSecret = "whsec_unit_test_secret";
+
+function createGateway() {
+  process.env.PAYMENT_MODE = "test";
+  return new StripePaymentGateway({
+    secretKey: "sk_test_unit_test_key",
+    webhookSecret,
+    webUrl: "http://localhost:3000",
+  });
+}
+
+test("accepts a correctly signed Stripe Checkout success event", async () => {
+  const stripe = new Stripe("sk_test_unit_test_key");
+  const provider = createGateway();
+  const payload = JSON.stringify({
+    id: "evt_checkout_success",
+    object: "event",
+    api_version: "2026-03-25.clover",
+    created: 1_800_000_000,
+    data: {
+      object: {
+        id: "cs_test_checkout",
+        object: "checkout.session",
+        payment_status: "paid",
+      },
+    },
+    livemode: false,
+    pending_webhooks: 1,
+    request: null,
+    type: "checkout.session.completed",
+  });
+  const signature = await stripe.webhooks.generateTestHeaderStringAsync({
+    payload,
+    secret: webhookSecret,
+  });
+
+  const event = await provider.verifyAndParseEvent(JSON.parse(payload), {
+    rawBody: Buffer.from(payload),
+    headers: { "stripe-signature": signature },
+  });
+
+  assert.equal(event?.providerReference, "cs_test_checkout");
+  assert.equal(event?.status, PaymentStatus.SUCCEEDED);
+});
+
+test("rejects an unsigned Stripe webhook", async () => {
+  const provider = createGateway();
+
+  await assert.rejects(
+    provider.verifyAndParseEvent("{}", {
+      rawBody: Buffer.from("{}"),
+      headers: { "stripe-signature": "invalid" },
+    }),
+    PaymentWebhookVerificationError,
+  );
+});

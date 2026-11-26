@@ -42,3 +42,17 @@ export class PaymentProviderError extends AppError {
     this.name = "PaymentProviderError";
   }
 }
+
+export class PaymentConfigurationError extends AppError {
+  constructor(message = "إعدادات مزود الدفع التجريبي غير مكتملة") {
+    super(503, message);
+    this.name = "PaymentConfigurationError";
+  }
+}
+
+export class PaymentWebhookVerificationError extends AppError {
+  constructor(message = "تعذّر التحقق من توقيع حدث الدفع") {
+    super(400, message);
+    this.name = "PaymentWebhookVerificationError";
+  }
+}

@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import { bookingsRouter } from "./modules/bookings/bookings.routes";
 import { paymentsRouter } from "./modules/payments/payments.routes";
+import { paymentWebhooksRouter } from "./modules/payments/payment-webhooks.routes";
 import { servicesRouter } from "./modules/services/services.routes";
 import { httpErrorHandler } from "./shared/http-error-handler";
 
@@ -12,6 +13,7 @@ app.use(
     origin: process.env.WEB_URL ?? "http://localhost:3000",
   }),
 );
+app.use("/api/v1/payments/webhooks", paymentWebhooksRouter);
 app.use(express.json({ limit: "16kb" }));
 
 app.get("/health", (_request, response) => {

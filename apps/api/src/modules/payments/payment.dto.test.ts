@@ -13,7 +13,19 @@ test("parses a mock payment request and its idempotency key", () => {
       bookingCode: "  booking_123  ",
       outcome: "DELAYED",
     }),
-    { bookingCode: "booking_123", outcome: "DELAYED" },
+    { bookingCode: "booking_123", provider: "MOCK", outcome: "DELAYED" },
+  );
+  assert.deepEqual(
+    parseStartPaymentDto({ bookingCode: "booking_456", provider: "STRIPE" }),
+    { bookingCode: "booking_456", provider: "STRIPE" },
+  );
+  assert.deepEqual(
+    parseStartPaymentDto({ bookingCode: "booking_789" }),
+    {
+      bookingCode: "booking_789",
+      provider: "MOCK",
+      outcome: "SUCCESS",
+    },
   );
   assert.equal(parseIdempotencyKey("request-123"), "request-123");
 });

@@ -1,0 +1,189 @@
+import Stripe from "stripe";
+import {
+  PaymentProvider as PaymentProviderName,
+  PaymentStatus,
+} from "../../generated/prisma/client";
+import {
+  PaymentConfigurationError,
+  PaymentProviderError,
+  PaymentWebhookVerificationError,
+} from "../../shared/app-error";
+import type {
+  PaymentProvider,
+  ProviderPaymentEvent,
+  ProviderPaymentRequest,
+  ProviderPaymentResult,
+  ProviderWebhookContext,
+} from "./payment.provider";
+
+export interface StripePaymentConfig {
+  secretKey: string;
+  webhookSecret: string;
+  webUrl: string;
+}
+
+function toMinorUnits(amount: string): number {
+  if (!/^\d+(?:\.\d{1,2})?$/.test(amount)) {
+    throw new PaymentProviderError("قيمة المبلغ لا يدعمها Stripe Checkout");
+  }
+
+  const [whole, fraction = ""] = amount.split(".");
+  const minorUnits = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
+  const value = Number(minorUnits);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new PaymentProviderError("قيمة مبلغ الدفع غير صالحة");
+  }
+
+  return value;
+}
+
+function webUrl(base: string, path: string, query: string): string {
+  return `${base.replace(/\/$/, "")}${path}?${query}`;
+}
+
+export class StripePaymentGateway implements PaymentProvider {
+  readonly name = PaymentProviderName.STRIPE;
+  private readonly client: Stripe;
+
+  constructor(private readonly config: StripePaymentConfig) {
+    if (
+      process.env.PAYMENT_MODE !== "test" ||
+      !config.secretKey.startsWith("sk_test_") ||
+      !config.webhookSecret.startsWith("whsec_")
+    ) {
+      throw new PaymentConfigurationError(
+        "Stripe متاح فقط بمفاتيح الاختبار وإعدادات Webhook",
+      );
+    }
+
+    this.client = new Stripe(config.secretKey);
+  }
+
+  async initiatePayment(
+    request: ProviderPaymentRequest,
+  ): Promise<ProviderPaymentResult> {
+    const successQuery = new URLSearchParams({
+      paymentId: request.paymentId,
+      provider: "STRIPE",
+    }).toString();
+    const cancelQuery = `${successQuery}&cancelled=1`;
+    const session = await this.client.checkout.sessions.create(
+      {
+        mode: "payment",
+        client_reference_id: request.paymentId,
+        metadata: {
+          paymentId: request.paymentId,
+          bookingCode: request.bookingCode,
+        },
+        payment_intent_data: {
+          metadata: {
+            paymentId: request.paymentId,
+            bookingCode: request.bookingCode,
+          },
+        },
+        line_items: [
+          {
+            quantity: 1,
+            price_data: {
+              currency: request.currency.toLowerCase(),
+              unit_amount: toMinorUnits(request.amount),
+              product_data: {
+                name: "QuickBook technical consultation",
+              },
+            },
+          },
+        ],
+        success_url: webUrl(
+          this.config.webUrl,
+          "/payment-result",
+          `${successQuery}&session_id={CHECKOUT_SESSION_ID}`,
+        ),
+        cancel_url: webUrl(
+          this.config.webUrl,
+          "/payment-result",
+          cancelQuery,
+        ),
+      },
+      { idempotencyKey: request.idempotencyKey },
+    );
+
+    if (!session.url) {
+      throw new PaymentProviderError(
+        "لم يُرجع Stripe رابط إتمام الدفع التجريبي",
+      );
+    }
+
+    return {
+      provider: this.name,
+      providerReference: session.id,
+      eventId: `stripe_session_${session.id}`,
+      status: PaymentStatus.PROCESSING,
+      checkoutUrl: session.url,
+      message: "تم إنشاء جلسة Stripe الاختبارية. بانتظار Webhook مؤكد",
+    };
+  }
+
+  async verifyAndParseEvent(
+    payload: unknown,
+    context: ProviderWebhookContext,
+  ): Promise<ProviderPaymentEvent | null> {
+    const signature = context.headers["stripe-signature"];
+    if (!context.rawBody || !signature) {
+      throw new PaymentWebhookVerificationError(
+        "بيانات توقيع Stripe أو جسم الطلب الخام غير موجودة",
+      );
+    }
+
+    let event: Stripe.Event;
+    try {
+      event = this.client.webhooks.constructEvent(
+        context.rawBody,
+        signature,
+        this.config.webhookSecret,
+      );
+    } catch {
+      throw new PaymentWebhookVerificationError(
+        "توقيع Stripe Webhook غير صالح",
+      );
+    }
+
+    const session = event.data.object as Stripe.Checkout.Session;
+    let status: ProviderPaymentEvent["status"];
+    let message: string;
+
+    switch (event.type) {
+      case "checkout.session.completed":
+        status =
+          session.payment_status === "paid"
+            ? PaymentStatus.SUCCEEDED
+            : PaymentStatus.PROCESSING;
+        message =
+          status === PaymentStatus.SUCCEEDED
+            ? "أكد Stripe اكتمال الدفع التجريبي"
+            : "اكتمل Checkout لكن الدفع لا يزال قيد المعالجة";
+        break;
+      case "checkout.session.async_payment_succeeded":
+        status = PaymentStatus.SUCCEEDED;
+        message = "أكد Stripe نجاح الدفع غير المتزامن";
+        break;
+      case "checkout.session.async_payment_failed":
+        status = PaymentStatus.FAILED;
+        message = "أكد Stripe فشل الدفع";
+        break;
+      case "checkout.session.expired":
+        status = PaymentStatus.TIMED_OUT;
+        message = "انتهت صلاحية جلسة Stripe";
+        break;
+      default:
+        return null;
+    }
+
+    return {
+      provider: this.name,
+      providerReference: session.id,
+      eventId: event.id,
+      status,
+      message,
+    };
+  }
+}

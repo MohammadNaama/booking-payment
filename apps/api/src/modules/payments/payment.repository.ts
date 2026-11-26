@@ -16,7 +16,13 @@ import type {
 } from "./payment.provider";
 
 const paymentInclude = {
-  booking: { select: { bookingCode: true } },
+  booking: {
+    select: {
+      bookingCode: true,
+      customerName: true,
+      customerEmail: true,
+    },
+  },
   events: { orderBy: { occurredAt: "asc" } },
 } satisfies Prisma.PaymentInclude;
 
@@ -286,6 +292,9 @@ export class PaymentRepository {
             where: { id: payment.id },
             data: {
               providerReference: event.providerReference,
+              ...("checkoutUrl" in event && event.checkoutUrl !== undefined
+                ? { checkoutUrl: event.checkoutUrl }
+                : {}),
               status: event.status,
               ...(event.status === PaymentStatus.SUCCEEDED
                 ? { paidAt: new Date() }

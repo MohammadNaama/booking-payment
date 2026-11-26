@@ -916,6 +916,84 @@ textarea:focus-visible {
   opacity: 0.6;
 }
 
+.payment-controls {
+  display: grid;
+  gap: 13px;
+  margin-top: 20px;
+}
+
+.payment-controls label {
+  display: grid;
+  gap: 7px;
+  color: #e5e2d9;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.payment-controls select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid rgba(243, 240, 232, 0.14);
+  border-radius: 2px;
+  background: #0c0d0b;
+  color: var(--foreground);
+  font: inherit;
+}
+
+.payment-status {
+  display: grid;
+  gap: 7px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid rgba(247, 201, 40, 0.3);
+  color: #d3d0c6;
+  font-size: 13px;
+}
+
+.payment-status strong {
+  color: var(--accent);
+}
+
+.payment-result-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.payment-result-card {
+  display: grid;
+  width: min(100%, 560px);
+  gap: 18px;
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse at 100% 0, rgba(247, 201, 40, 0.075), transparent 40%),
+    #11120f;
+  text-align: center;
+}
+
+.payment-result-card h1 {
+  margin: 0;
+  font-size: clamp(32px, 7vw, 48px);
+  font-weight: 500;
+}
+
+.payment-result-card > p {
+  margin: 0;
+}
+
+.payment-result-card .button {
+  justify-self: center;
+}
+
+.payment-result-status {
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 700;
+}
+
 .site-footer {
   min-height: 100px;
   border-top: 1px solid var(--line);

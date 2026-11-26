@@ -4,8 +4,9 @@ QuickBook is a local learning project for technical consultation bookings. It is
 a modular monolith with a Next.js frontend, an Express API, PostgreSQL, and
 Prisma ORM 7.
 
-QuickBook is an educational demo. Its payment flow uses only a local mock
-gateway; it never charges money or contacts a real payment provider.
+QuickBook is an educational demo. Payments default to a local mock gateway.
+Optional Stripe and PayPal adapters are restricted to their sandbox/test
+environments and must never be configured with live credentials.
 
 ## Run locally
 
@@ -46,27 +47,44 @@ Booking creation uses a serializable database transaction and a partial unique
 index so concurrent requests cannot reserve the same slot. Expired and
 cancelled bookings release their slots.
 
-## Mock Payment API
+## Payment API and sandbox setup
 
-- `POST /api/v1/payments` — start a mock payment. Send an `Idempotency-Key`
-  header and a JSON body such as
-  `{"bookingCode":"...","outcome":"SUCCESS"}`.
+- `GET /api/v1/payments/providers` — list the mock and configured sandbox
+  providers.
+- `POST /api/v1/payments` — start a payment. Send an `Idempotency-Key` header
+  and a JSON body such as `{"bookingCode":"...","provider":"MOCK","outcome":"SUCCESS"}`.
 - `GET /api/v1/payments/:paymentId` — retrieve the payment state and event
   history.
+- `POST /api/v1/payments/:paymentId/capture` — capture an approved PayPal order
+  server-side after the user returns from PayPal.
+- `POST /api/v1/payments/webhooks/stripe` and
+  `POST /api/v1/payments/webhooks/paypal` — receive and verify provider events.
 - `POST /api/v1/payments/mock/events` — simulate a provider event for a delayed
-  payment. This test-only route is disabled in production.
+  mock payment. This route is disabled in production.
 
-For example, complete a delayed payment by sending
-`{"eventId":"event-12345","providerReference":"mock_<paymentId>","status":"SUCCEEDED"}`
-to the mock event route.
+Set `PAYMENT_MODE=test` in the root `.env` to keep integrations in test mode.
+Stripe additionally requires `STRIPE_SECRET_KEY=sk_test_...` and
+`STRIPE_WEBHOOK_SECRET=whsec_...`. For local webhook forwarding, run
+`stripe listen --forward-to localhost:4000/api/v1/payments/webhooks/stripe`
+and copy its signing secret into `.env`.
 
-Supported outcomes are `SUCCESS`, `FAILURE`, `REFUSED`, `DELAYED`, and
-`TIMEOUT`. A delayed payment remains `PROCESSING` until its simulated provider
-event is received. Reusing an idempotency key with the same request returns the
-same attempt; reusing it for another request is rejected. Failed, refused, and
-timed-out attempts do not change the booking state, so a new key can start a
-retry. A successful result confirms the booking. No card details are requested
-or stored.
+PayPal requires a Sandbox app's `PAYPAL_CLIENT_ID` and
+`PAYPAL_CLIENT_SECRET`, plus its configured `PAYPAL_WEBHOOK_ID`. The adapter
+uses the PayPal Sandbox API only. PayPal must be able to reach the webhook URL;
+for local delivery, use a trusted HTTPS tunnel and configure that URL in the
+PayPal Developer Dashboard.
+
+The UI lets you select any configured provider. Stripe Checkout is hosted by
+Stripe; a return redirect only opens a status page, while the verified webhook
+updates the payment. PayPal captures through the API after approval and also
+supports verified webhooks. Neither flow stores card details. Use Stripe's
+documented test card `4242 4242 4242 4242`, any future expiry date, and any
+three-digit CVC. Use PayPal Sandbox buyer and seller accounts for PayPal tests.
+
+With `MOCK`, outcomes are `SUCCESS`, `FAILURE`, `REFUSED`, `DELAYED`, and
+`TIMEOUT`. A delayed mock payment remains `PROCESSING` until its simulated
+provider event is received. Reusing an idempotency key with the same request
+returns the same attempt; reusing it for another request is rejected.
 
 ## Checks
 

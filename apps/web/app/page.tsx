@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
@@ -45,6 +45,57 @@ type Booking = {
     startsAt: string;
     endsAt: string;
   };
+};
+
+type PaymentProviderName = "MOCK" | "STRIPE" | "PAYPAL";
+type MockPaymentOutcome =
+  | "SUCCESS"
+  | "FAILURE"
+  | "REFUSED"
+  | "DELAYED"
+  | "TIMEOUT";
+
+type PaymentProviderOptions = {
+  providers: PaymentProviderName[];
+  defaultProvider: PaymentProviderName;
+};
+
+type Payment = {
+  id: string;
+  bookingCode: string;
+  provider: PaymentProviderName;
+  providerReference: string | null;
+  checkoutUrl: string | null;
+  status:
+    | "INITIATED"
+    | "PROCESSING"
+    | "SUCCEEDED"
+    | "FAILED"
+    | "REFUSED"
+    | "TIMED_OUT"
+    | "CANCELLED"
+    | "PARTIALLY_REFUNDED"
+    | "REFUNDED";
+  amount: string;
+  currency: string;
+};
+
+const providerLabels: Record<PaymentProviderName, string> = {
+  MOCK: "محاكاة محلية",
+  STRIPE: "Stripe Sandbox",
+  PAYPAL: "PayPal Sandbox",
+};
+
+const paymentStatusLabels: Record<Payment["status"], string> = {
+  INITIATED: "جاري بدء الدفع",
+  PROCESSING: "قيد التحقق من المزود",
+  SUCCEEDED: "تم الدفع التجريبي",
+  FAILED: "فشلت العملية",
+  REFUSED: "تم رفض العملية",
+  TIMED_OUT: "انتهت مهلة الدفع",
+  CANCELLED: "أُلغيت العملية",
+  PARTIALLY_REFUNDED: "تم استرداد جزء من المبلغ",
+  REFUNDED: "تم الاسترداد",
 };
 
 async function requestApi<T>(
@@ -108,11 +159,23 @@ export default function Home() {
   const [customerEmail, setCustomerEmail] = useState("");
   const [customerMessage, setCustomerMessage] = useState("");
   const [booking, setBooking] = useState<Booking | null>(null);
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const [paymentProviders, setPaymentProviders] = useState<PaymentProviderOptions>({
+    providers: ["MOCK"],
+    defaultProvider: "MOCK",
+  });
+  const [selectedProvider, setSelectedProvider] =
+    useState<PaymentProviderName>("MOCK");
+  const [mockOutcome, setMockOutcome] =
+    useState<MockPaymentOutcome>("SUCCESS");
   const [loadingServices, setLoadingServices] = useState(true);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [startingPayment, setStartingPayment] = useState(false);
+  const [simulatingEvent, setSimulatingEvent] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
+  const paymentIdempotencyKey = useRef<string | null>(null);
 
   const selectedService = services.find(
     (service) => service.id === selectedServiceId,
@@ -147,6 +210,30 @@ export default function Home() {
         if (!controller.signal.aborted) {
           setLoadingServices(false);
         }
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    requestApi<PaymentProviderOptions>("/api/v1/payments/providers", {
+      signal: controller.signal,
+    })
+      .then((options) => {
+        setPaymentProviders(options);
+        setSelectedProvider(options.defaultProvider);
+      })
+      .catch((requestError: unknown) => {
+        if (requestError instanceof Error && requestError.name === "AbortError") {
+          return;
+        }
+        setError(
+          requestError instanceof Error
+            ? requestError.message
+            : "تعذّر تحميل مزودي الدفع",
+        );
       });
 
     return () => controller.abort();
@@ -204,6 +291,8 @@ export default function Home() {
         }),
       });
       setBooking(created);
+      setPayment(null);
+      paymentIdempotencyKey.current = null;
       setSlots((currentSlots) =>
         currentSlots.filter((slot) => slot.id !== selectedSlotId),
       );
@@ -216,6 +305,98 @@ export default function Home() {
       );
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function startPayment() {
+    if (!booking || booking.status !== "PENDING_PAYMENT") {
+      return;
+    }
+
+    setStartingPayment(true);
+    setError("");
+
+    try {
+      paymentIdempotencyKey.current ??= crypto.randomUUID();
+      const requestBody = {
+        bookingCode: booking.bookingCode,
+        provider: selectedProvider,
+        ...(selectedProvider === "MOCK" ? { outcome: mockOutcome } : {}),
+      };
+      const result = await requestApi<Payment>("/api/v1/payments", {
+        method: "POST",
+        headers: { "Idempotency-Key": paymentIdempotencyKey.current },
+        body: JSON.stringify(requestBody),
+      });
+
+      setPayment(result);
+      if (result.checkoutUrl) {
+        window.location.assign(result.checkoutUrl);
+        return;
+      }
+
+      if (
+        result.status === "FAILED" ||
+        result.status === "REFUSED" ||
+        result.status === "TIMED_OUT" ||
+        result.status === "SUCCEEDED"
+      ) {
+        paymentIdempotencyKey.current = null;
+      }
+
+      if (result.status === "SUCCEEDED") {
+        setBooking(
+          await requestApi<Booking>(
+            `/api/v1/bookings/${encodeURIComponent(booking.bookingCode)}`,
+          ),
+        );
+      }
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "تعذّر بدء الدفع التجريبي",
+      );
+    } finally {
+      setStartingPayment(false);
+    }
+  }
+
+  async function simulateMockCompletion() {
+    if (!payment || !payment.providerReference) {
+      return;
+    }
+
+    setSimulatingEvent(true);
+    setError("");
+    try {
+      const updated = await requestApi<Payment>(
+        "/api/v1/payments/mock/events",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            eventId: `mock_event_${crypto.randomUUID()}`,
+            providerReference: payment.providerReference,
+            status: "SUCCEEDED",
+          }),
+        },
+      );
+      setPayment(updated);
+      if (updated.status === "SUCCEEDED") {
+        setBooking(
+          await requestApi<Booking>(
+            `/api/v1/bookings/${encodeURIComponent(updated.bookingCode)}`,
+          ),
+        );
+      }
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "تعذّر تسجيل نتيجة المحاكاة",
+      );
+    } finally {
+      setSimulatingEvent(false);
     }
   }
 
@@ -365,6 +546,8 @@ export default function Home() {
                   setSelectedSlotId("");
                   setError("");
                   setBooking(null);
+                  setPayment(null);
+                  paymentIdempotencyKey.current = null;
                 }}
                 type="button"
                 aria-pressed={selectedServiceId === service.id}
@@ -390,8 +573,8 @@ export default function Home() {
           <p className="section-kicker">02 / احجز ببساطة</p>
           <h2>موعدك<br /><span>يبدأ هنا</span></h2>
           <p className="booking-note">
-            اختر وقتًا يناسبك، وأرسل بيانات التواصل لنحفظ الحجز
-            لا توجد بوابة دفع أو عملية مالية في هذا التطبيق التعليمي
+            اختر وقتًا يناسبك، ثم تابع حالة الحجز والدفع عبر بيئات الاختبار
+            لا تُستخدم بيانات بطاقة حقيقية
           </p>
           <div className="booking-steps">
             <div><span>01</span><p>اختر جلسة وموعدًا</p></div>
@@ -496,7 +679,7 @@ export default function Home() {
               <span aria-hidden="true">↗</span>
             </button>
             <p className="demo-disclaimer">
-              حجز تجريبي فقط — لا تُدخل بيانات بطاقة، ولا يتم خصم أي مبلغ
+              الدفع محاكاة محلية أو Sandbox — لا تستخدم بيانات بطاقة حقيقية
             </p>
           </form>
 
@@ -517,16 +700,92 @@ export default function Home() {
               {booking.status === "PENDING_PAYMENT" && (
                 <>
                   <p className="pending-note">
-                    الحجز مؤقت لمدة 15 دقيقة. الدفع غير متاح في هذه المرحلة
+                    الحجز مؤقت لمدة 15 دقيقة؛ أكمل الدفع التجريبي لتأكيده
                   </p>
-                  <button
-                    className="cancel-booking"
-                    disabled={cancelling}
-                    onClick={cancelBooking}
-                    type="button"
-                  >
-                    {cancelling ? "جارٍ الإلغاء…" : "إلغاء الحجز"}
-                  </button>
+                  {payment?.status !== "PROCESSING" && (
+                    <div className="payment-controls">
+                      <label>
+                        مزود الدفع
+                        <select
+                          onChange={(event) => {
+                            setSelectedProvider(
+                              event.target.value as PaymentProviderName,
+                            );
+                            setPayment(null);
+                            paymentIdempotencyKey.current = null;
+                          }}
+                          value={selectedProvider}
+                        >
+                          {paymentProviders.providers.map((provider) => (
+                            <option key={provider} value={provider}>
+                              {providerLabels[provider]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      {selectedProvider === "MOCK" && (
+                        <label>
+                          نتيجة المحاكاة
+                          <select
+                            onChange={(event) =>
+                              setMockOutcome(
+                                event.target.value as MockPaymentOutcome,
+                              )
+                            }
+                            value={mockOutcome}
+                          >
+                            <option value="SUCCESS">نجاح</option>
+                            <option value="FAILURE">فشل</option>
+                            <option value="REFUSED">رفض</option>
+                            <option value="DELAYED">معالجة متأخرة</option>
+                            <option value="TIMEOUT">انتهاء المهلة</option>
+                          </select>
+                        </label>
+                      )}
+                      <button
+                        className="button button-yellow submit-button"
+                        disabled={startingPayment}
+                        onClick={startPayment}
+                        type="button"
+                      >
+                        {startingPayment
+                          ? "جارٍ بدء الدفع…"
+                          : selectedProvider === "MOCK"
+                            ? "ابدأ المحاكاة"
+                            : "انتقل إلى صفحة الاختبار"}
+                        <span aria-hidden="true">↗</span>
+                      </button>
+                    </div>
+                  )}
+                  {payment && (
+                    <div className="payment-status" aria-live="polite">
+                      <strong>{providerLabels[payment.provider]}</strong>
+                      <span>{paymentStatusLabels[payment.status]}</span>
+                      {payment.status === "PROCESSING" &&
+                        payment.provider === "MOCK" && (
+                          <button
+                            className="cancel-booking"
+                            disabled={simulatingEvent}
+                            onClick={simulateMockCompletion}
+                            type="button"
+                          >
+                            {simulatingEvent
+                              ? "جارٍ تسجيل الحدث…"
+                              : "محاكاة وصول Webhook"}
+                          </button>
+                        )}
+                    </div>
+                  )}
+                  {payment?.status !== "PROCESSING" && (
+                    <button
+                      className="cancel-booking"
+                      disabled={cancelling}
+                      onClick={cancelBooking}
+                      type="button"
+                    >
+                      {cancelling ? "جارٍ الإلغاء…" : "إلغاء الحجز"}
+                    </button>
+                  )}
                 </>
               )}
             </div>

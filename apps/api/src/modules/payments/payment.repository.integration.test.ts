@@ -77,6 +77,7 @@ test(
       );
       const successInput = {
         bookingCode: successBooking.bookingCode,
+        provider: "MOCK" as const,
         outcome: "SUCCESS" as const,
       };
       const firstAttempt = await successService.start(
@@ -113,7 +114,11 @@ test(
         new MockPaymentGateway("DELAYED"),
       );
       const delayed = await delayedService.start(
-        { bookingCode: delayedBooking.bookingCode, outcome: "DELAYED" },
+        {
+          bookingCode: delayedBooking.bookingCode,
+          provider: "MOCK",
+          outcome: "DELAYED",
+        },
         "delayed-request-001",
       );
       assert.equal(delayed.payment.status, PaymentStatus.PROCESSING);
@@ -122,7 +127,7 @@ test(
         eventId: `event_${delayed.payment.id}`,
         providerReference: `mock_${delayed.payment.id}`,
         status: "SUCCEEDED",
-      });
+      }, { headers: {} });
       const completed = await delayedService.handleProviderEvent(event);
       const duplicate = await delayedService.handleProviderEvent(event);
 
@@ -140,7 +145,11 @@ test(
         repository,
         new MockPaymentGateway("FAILURE"),
       ).start(
-        { bookingCode: failedBooking.bookingCode, outcome: "FAILURE" },
+        {
+          bookingCode: failedBooking.bookingCode,
+          provider: "MOCK",
+          outcome: "FAILURE",
+        },
         "failure-request-001",
       );
       assert.equal(failed.payment.status, PaymentStatus.FAILED);
@@ -163,7 +172,7 @@ test(
           repository,
           new MockPaymentGateway(outcome),
         ).start(
-          { bookingCode: booking.bookingCode, outcome },
+          { bookingCode: booking.bookingCode, provider: "MOCK", outcome },
           `${label}-request-001`,
         );
         assert.equal(attempt.payment.status, expectedStatus);
@@ -181,7 +190,11 @@ test(
         repository,
         new MockPaymentGateway("SUCCESS"),
       ).start(
-        { bookingCode: failedBooking.bookingCode, outcome: "SUCCESS" },
+        {
+          bookingCode: failedBooking.bookingCode,
+          provider: "MOCK",
+          outcome: "SUCCESS",
+        },
         "retry-request-001",
       );
       assert.equal(retry.payment.status, PaymentStatus.SUCCEEDED);
@@ -191,6 +204,7 @@ test(
         new PaymentService(repository, new MockPaymentGateway("DELAYED")).start(
           {
             bookingCode: concurrentBooking.bookingCode,
+            provider: "MOCK",
             outcome: "DELAYED",
           },
           "concurrent-request-001",
@@ -198,6 +212,7 @@ test(
         new PaymentService(repository, new MockPaymentGateway("DELAYED")).start(
           {
             bookingCode: concurrentBooking.bookingCode,
+            provider: "MOCK",
             outcome: "DELAYED",
           },
           "concurrent-request-002",

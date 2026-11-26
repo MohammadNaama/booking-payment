@@ -1,27 +1,42 @@
 import { Router } from "express";
-import { MockPaymentGateway } from "./mock-payment.provider";
+import { PaymentProvider } from "../../generated/prisma/client";
+import {
+  NotFoundError,
+  PaymentConflictError,
+} from "../../shared/app-error";
 import {
   parseIdempotencyKey,
   parseStartPaymentDto,
 } from "./payment.dto";
+import { createPaymentProvider, listEnabledPaymentProviders } from "./payment-provider.factory";
 import { PaymentService } from "./payment.service";
 import { PaymentRepository } from "./payment.repository";
-import { NotFoundError } from "../../shared/app-error";
 
 const router = Router();
 const paymentRepository = new PaymentRepository();
-const eventService = new PaymentService(
-  paymentRepository,
-  new MockPaymentGateway(),
-);
+
+router.get("/providers", (_request, response) => {
+  response.json({ success: true, data: listEnabledPaymentProviders() });
+});
 
 router.post("/mock/events", async (request, response) => {
   if (process.env.NODE_ENV === "production") {
     throw new NotFoundError("المسار المطلوب غير موجود");
   }
 
-  const event = await new MockPaymentGateway().verifyAndParseEvent(request.body);
-  const payment = await eventService.handleProviderEvent(event);
+  const provider = createPaymentProvider(PaymentProvider.MOCK);
+  const event = await provider.verifyAndParseEvent(request.body, {
+    headers: {},
+  });
+  if (!event) {
+    response.json({ success: true, data: { received: true } });
+    return;
+  }
+
+  const payment = await new PaymentService(
+    paymentRepository,
+    provider,
+  ).handleProviderEvent(event);
   response.json({
     success: true,
     data: payment,
@@ -34,9 +49,13 @@ router.post("/", async (request, response) => {
   const idempotencyKey = parseIdempotencyKey(
     request.get("Idempotency-Key"),
   );
+  const provider = createPaymentProvider(
+    PaymentProvider[input.provider],
+    input.provider === PaymentProvider.MOCK ? input.outcome : undefined,
+  );
   const result = await new PaymentService(
     paymentRepository,
-    new MockPaymentGateway(input.outcome),
+    provider,
   ).start(input, idempotencyKey);
 
   response.status(result.created ? 201 : 200).json({
@@ -46,8 +65,34 @@ router.post("/", async (request, response) => {
   });
 });
 
+router.post("/:paymentId/capture", async (request, response) => {
+  const payment = await paymentRepository.findById(request.params.paymentId);
+  if (!payment) {
+    throw new NotFoundError("عملية الدفع المطلوبة غير موجودة");
+  }
+  if (payment.provider !== PaymentProvider.PAYPAL) {
+    throw new PaymentConflictError(
+      "التقاط الدفع من المتصفح متاح فقط لطلب PayPal",
+    );
+  }
+
+  const provider = createPaymentProvider(payment.provider);
+  const updatedPayment = await new PaymentService(
+    paymentRepository,
+    provider,
+  ).capture(payment.id);
+  response.json({
+    success: true,
+    data: updatedPayment,
+    message: "تم التحقق من نتيجة الالتقاط من PayPal",
+  });
+});
+
 router.get("/:paymentId", async (request, response) => {
-  const payment = await eventService.getById(request.params.paymentId);
+  const payment = await new PaymentService(
+    paymentRepository,
+    createPaymentProvider(PaymentProvider.MOCK),
+  ).getById(request.params.paymentId);
   response.json({ success: true, data: payment });
 });
 

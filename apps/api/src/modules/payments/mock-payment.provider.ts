@@ -8,6 +8,7 @@ import type {
   ProviderPaymentEvent,
   ProviderPaymentRequest,
   ProviderPaymentResult,
+  ProviderWebhookContext,
 } from "./payment.provider";
 import type { MockPaymentOutcome } from "./payment.dto";
 
@@ -49,7 +50,7 @@ export class MockPaymentGateway implements PaymentProvider {
 
   async verifyAndParseEvent(
     payload: unknown,
-    _signature?: string,
+    _context: ProviderWebhookContext,
   ): Promise<ProviderPaymentEvent> {
     const event = parseMockProviderEventDto(payload);
     return {
