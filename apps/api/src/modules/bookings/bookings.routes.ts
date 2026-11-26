@@ -14,7 +14,7 @@ router.post("/", async (request, response) => {
   response.status(201).json({
     success: true,
     data: booking,
-    message: "تم إنشاء حجزك التعليمي. لا توجد عملية دفع حقيقية.",
+    message: "تم إنشاء حجزك التعليمي. لا توجد عملية دفع حقيقية",
   });
 });
 
@@ -32,7 +32,7 @@ router.post("/:bookingCode/cancel", async (request, response) => {
   response.json({
     success: true,
     data: booking,
-    message: "تم إلغاء الحجز.",
+    message: "تم إلغاء الحجز",
   });
 });
 

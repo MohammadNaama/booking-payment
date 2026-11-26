@@ -61,7 +61,7 @@ async function requestApi<T>(
   const payload = (await response.json()) as ApiResponse<T>;
 
   if (!response.ok || !payload.success || payload.data === undefined) {
-    throw new Error(payload.message ?? "تعذّر إكمال الطلب. حاول مرة أخرى.");
+    throw new Error(payload.message ?? "تعذّر إكمال الطلب. حاول مرة أخرى");
   }
 
   return payload.data;
@@ -140,7 +140,7 @@ export default function Home() {
         setError(
           requestError instanceof Error
             ? requestError.message
-            : "تعذّر تحميل الخدمات.",
+            : "تعذّر تحميل الخدمات",
         );
       })
       .finally(() => {
@@ -171,7 +171,7 @@ export default function Home() {
         setError(
           requestError instanceof Error
             ? requestError.message
-            : "تعذّر تحميل المواعيد.",
+            : "تعذّر تحميل المواعيد",
         );
       })
       .finally(() => {
@@ -186,7 +186,7 @@ export default function Home() {
   async function createBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedSlotId) {
-      setError("اختر موعدًا متاحًا أولًا.");
+      setError("اختر موعدًا متاحًا أولًا");
       return;
     }
 
@@ -212,7 +212,7 @@ export default function Home() {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "تعذّر إنشاء الحجز.",
+          : "تعذّر إنشاء الحجز",
       );
     } finally {
       setSubmitting(false);
@@ -256,7 +256,7 @@ export default function Home() {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "تعذّر إلغاء الحجز.",
+          : "تعذّر إلغاء الحجز",
       );
     } finally {
       setCancelling(false);
@@ -267,10 +267,10 @@ export default function Home() {
     <main>
       <header className="site-header">
         <a className="brand" href="#" aria-label="QuickBook الصفحة الرئيسية">
-          <span className="brand-mark">Q<span>.</span></span>
+          <span className="brand-mark">Q<span></span></span>
           <span className="brand-copy">
             <strong>QUICKBOOK</strong>
-            <small>جلسة. فكرة. خطوة.</small>
+            <small>جلسة. فكرة. خطوة</small>
           </span>
         </a>
         <nav className="desktop-nav" aria-label="التنقل الرئيسي">
@@ -289,12 +289,12 @@ export default function Home() {
           <h1>
             لا تؤجل
             <br />
-            <span>الخطوة</span> القادمة.
+            <span>الخطوة</span> القادمة
           </h1>
           <p className="hero-description">
             فكرة تحتاج رأيًا؟ منتج يحتاج وضوحًا؟
             <br />
-            احجز جلسة مركّزة مع خبير تقني، وابدأ من هنا.
+            احجز جلسة مركّزة مع خبير تقني، وابدأ من هنا
           </p>
           <div className="hero-actions">
             <a className="button button-yellow" href="#booking">
@@ -304,7 +304,7 @@ export default function Home() {
           </div>
           <div className="hero-proof">
             <span className="proof-star">✳</span>
-            <span>بسيطة، واضحة، ومصممة حولك.</span>
+            <span>بسيطة، واضحة، ومصممة حولك</span>
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
@@ -321,7 +321,7 @@ export default function Home() {
           <span className="art-star art-star-two">✳</span>
         </div>
         <div className="hero-bottom">
-          <span>محادثة واحدة قد تغيّر المسار.</span>
+          <span>محادثة واحدة قد تغيّر المسار</span>
           <a href="#services"><span className="scroll-line" /> مرّر للاستكشاف</a>
           <span className="hero-count">01 <i>/</i> 03</span>
         </div>
@@ -337,12 +337,12 @@ export default function Home() {
         <div className="section-heading">
           <div>
             <p className="section-kicker">01 / اختر نوع الجلسة</p>
-            <h2>كل فكرة لها<br /><span>بداية مناسبة.</span></h2>
+            <h2>كل فكرة لها<br /><span>بداية مناسبة</span></h2>
           </div>
           <p className="section-aside">
-            نبدأ بسؤال واضح، وننهي بخطوة عملية.
+            نبدأ بسؤال واضح، وننهي بخطوة عملية
             <br />
-            اختر موضوعك، ثم دعنا نرتّب الوقت.
+            اختر موضوعك، ثم دعنا نرتّب الوقت
           </p>
         </div>
 
@@ -350,7 +350,7 @@ export default function Home() {
           <div className="state-panel">نحمّل الجلسات المتاحة…</div>
         ) : services.length === 0 ? (
           <div className="state-panel">
-            لا توجد خدمات متاحة الآن. شغّل بيانات QuickBook التعليمية ثم أعد المحاولة.
+            لا توجد خدمات متاحة الآن. شغّل بيانات QuickBook التعليمية ثم أعد المحاولة
           </div>
         ) : (
           <div className="service-grid">
@@ -388,10 +388,10 @@ export default function Home() {
       <section className="booking-section" id="booking">
         <div className="booking-intro">
           <p className="section-kicker">02 / احجز ببساطة</p>
-          <h2>موعدك<br /><span>يبدأ هنا.</span></h2>
+          <h2>موعدك<br /><span>يبدأ هنا</span></h2>
           <p className="booking-note">
-            اختر وقتًا يناسبك، وأرسل بيانات التواصل لنحفظ الحجز.
-            لا توجد بوابة دفع أو عملية مالية في هذا التطبيق التعليمي.
+            اختر وقتًا يناسبك، وأرسل بيانات التواصل لنحفظ الحجز
+            لا توجد بوابة دفع أو عملية مالية في هذا التطبيق التعليمي
           </p>
           <div className="booking-steps">
             <div><span>01</span><p>اختر جلسة وموعدًا</p></div>
@@ -418,8 +418,8 @@ export default function Home() {
           ) : slots.length === 0 ? (
             <div className="slot-state">
               {selectedService
-                ? "لا توجد مواعيد متاحة لهذه الخدمة حاليًا."
-                : "اختر خدمة لعرض مواعيدها."}
+                ? "لا توجد مواعيد متاحة لهذه الخدمة حاليًا"
+                : "اختر خدمة لعرض مواعيدها"}
             </div>
           ) : (
             <div className="slot-list">
@@ -496,7 +496,7 @@ export default function Home() {
               <span aria-hidden="true">↗</span>
             </button>
             <p className="demo-disclaimer">
-              حجز تجريبي فقط — لا تُدخل بيانات بطاقة، ولا يتم خصم أي مبلغ.
+              حجز تجريبي فقط — لا تُدخل بيانات بطاقة، ولا يتم خصم أي مبلغ
             </p>
           </form>
 
@@ -517,7 +517,7 @@ export default function Home() {
               {booking.status === "PENDING_PAYMENT" && (
                 <>
                   <p className="pending-note">
-                    الحجز مؤقت لمدة 15 دقيقة. الدفع غير متاح في هذه المرحلة.
+                    الحجز مؤقت لمدة 15 دقيقة. الدفع غير متاح في هذه المرحلة
                   </p>
                   <button
                     className="cancel-booking"
@@ -536,13 +536,13 @@ export default function Home() {
 
       <footer className="site-footer">
         <a className="brand" href="#" aria-label="QuickBook الصفحة الرئيسية">
-          <span className="brand-mark">Q<span>.</span></span>
+          <span className="brand-mark">Q<span></span></span>
           <span className="brand-copy">
             <strong>QUICKBOOK</strong>
-            <small>جلسة. فكرة. خطوة.</small>
+            <small>جلسة. فكرة. خطوة</small>
           </span>
         </a>
-        <span>تعلّم الحجز خطوة بخطوة — لا مدفوعات حقيقية.</span>
+        <span>تعلّم الحجز خطوة بخطوة — لا مدفوعات حقيقية</span>
         <a href="#booking">احجز موعدًا <span>↗</span></a>
       </footer>
     </main>

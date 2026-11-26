@@ -16,7 +16,7 @@ const seedServices = [
   {
     slug: "technical-discovery",
     name: "جلسة استكشاف تقني",
-    description: "رتّب أفكارك التقنية وحدد الخطوة التالية مع مستشار متخصص.",
+    description: "رتّب أفكارك التقنية وحدد الخطوة التالية مع مستشار متخصص",
     durationMinutes: 30,
     price: "149.00",
     currency: "AED",
@@ -24,7 +24,7 @@ const seedServices = [
   {
     slug: "architecture-review",
     name: "مراجعة معمارية النظام",
-    description: "مراجعة عملية للبنية الحالية وخيارات التوسع المناسبة.",
+    description: "مراجعة عملية للبنية الحالية وخيارات التوسع المناسبة",
     durationMinutes: 60,
     price: "349.00",
     currency: "AED",
@@ -32,7 +32,7 @@ const seedServices = [
   {
     slug: "product-guidance",
     name: "توجيه المنتج الرقمي",
-    description: "حوّل فكرتك إلى أولويات واضحة وخطة تنفيذ قابلة للقياس.",
+    description: "حوّل فكرتك إلى أولويات واضحة وخطة تنفيذ قابلة للقياس",
     durationMinutes: 45,
     price: "249.00",
     currency: "AED",
@@ -44,7 +44,7 @@ async function seed() {
     seedServices.map((service) =>
       prisma.service.upsert({
         where: { slug: service.slug },
-        update: {},
+        update: { description: service.description },
         create: {
           ...service,
           price: new Prisma.Decimal(service.price),

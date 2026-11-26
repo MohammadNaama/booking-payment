@@ -23,7 +23,7 @@ export class NotFoundError extends AppError {
 }
 
 export class BookingConflictError extends AppError {
-  constructor(message = "الموعد لم يعد متاحًا. اختر موعدًا آخر.") {
+  constructor(message = "الموعد لم يعد متاحًا. اختر موعدًا آخر") {
     super(409, message);
     this.name = "BookingConflictError";
   }

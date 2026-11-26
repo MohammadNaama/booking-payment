@@ -39,7 +39,7 @@ export class BookingService {
   async getByCode(bookingCode: string) {
     const booking = await this.repository.findByCode(bookingCode);
     if (!booking) {
-      throw new NotFoundError("الحجز المطلوب غير موجود.");
+      throw new NotFoundError("الحجز المطلوب غير موجود");
     }
 
     return toBookingView(booking);
@@ -53,7 +53,7 @@ export class BookingService {
     );
 
     if (!booking || booking.status !== BookingStatus.CANCELLED) {
-      throw new NotFoundError("الحجز المطلوب غير موجود.");
+      throw new NotFoundError("الحجز المطلوب غير موجود");
     }
 
     return toBookingView(booking);

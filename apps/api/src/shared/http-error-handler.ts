@@ -23,6 +23,6 @@ export const httpErrorHandler: ErrorRequestHandler = (
   console.error("Unhandled API error:", error);
   response.status(500).json({
     success: false,
-    message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا.",
+    message: "حدث خطأ غير متوقع. حاول مرة أخرى لاحقًا",
   });
 };
