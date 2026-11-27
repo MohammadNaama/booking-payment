@@ -88,6 +88,14 @@ router.post("/:paymentId/capture", async (request, response) => {
   });
 });
 
+router.get("/by-booking/:bookingCode", async (request, response) => {
+  const payment = await new PaymentService(
+    paymentRepository,
+    createPaymentProvider(PaymentProvider.MOCK),
+  ).getLatestByBookingCode(request.params.bookingCode);
+  response.json({ success: true, data: payment });
+});
+
 router.get("/:paymentId", async (request, response) => {
   const payment = await new PaymentService(
     paymentRepository,

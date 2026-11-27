@@ -92,6 +92,14 @@ test(
       assert.equal(firstAttempt.payment.status, PaymentStatus.SUCCEEDED);
       assert.equal(replay.payment.id, firstAttempt.payment.id);
       assert.equal(replay.created, false);
+      assert.equal(
+        (
+          await successService.getLatestByBookingCode(
+            successBooking.bookingCode,
+          )
+        )?.id,
+        firstAttempt.payment.id,
+      );
       await assert.rejects(
         successService.start(
           { ...successInput, outcome: "FAILURE" },

@@ -126,6 +126,11 @@ export class PaymentService {
     return toPaymentView(payment);
   }
 
+  async getLatestByBookingCode(bookingCode: string) {
+    const payment = await this.repository.findLatestByBookingCode(bookingCode);
+    return payment ? toPaymentView(payment) : null;
+  }
+
   async capture(paymentId: string) {
     const payment = await this.repository.findById(paymentId);
     if (!payment) {

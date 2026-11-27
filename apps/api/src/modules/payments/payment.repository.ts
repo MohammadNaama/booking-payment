@@ -187,6 +187,16 @@ export class PaymentRepository {
     });
   }
 
+  async findLatestByBookingCode(
+    bookingCode: string,
+  ): Promise<PaymentRecord | null> {
+    return prisma.payment.findFirst({
+      where: { booking: { bookingCode } },
+      orderBy: { createdAt: "desc" },
+      include: paymentInclude,
+    });
+  }
+
   async findByProviderReference(
     provider: PaymentProvider,
     providerReference: string,

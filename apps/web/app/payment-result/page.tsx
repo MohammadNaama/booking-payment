@@ -3,62 +3,13 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-
-const API_BASE_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
-).replace(/\/$/, "");
-
-type Payment = {
-  id: string;
-  bookingCode: string;
-  provider: "MOCK" | "STRIPE" | "PAYPAL";
-  status:
-    | "INITIATED"
-    | "PROCESSING"
-    | "SUCCEEDED"
-    | "FAILED"
-    | "REFUSED"
-    | "TIMED_OUT"
-    | "CANCELLED"
-    | "PARTIALLY_REFUNDED"
-    | "REFUNDED";
-  amount: string;
-  currency: string;
-};
-
-type ApiResponse<T> = {
-  success: boolean;
-  data?: T;
-  message?: string;
-};
-
-const statusLabels: Record<Payment["status"], string> = {
-  INITIATED: "جاري بدء الدفع",
-  PROCESSING: "الدفع قيد التحقق من الخادم",
-  SUCCEEDED: "تم تأكيد الدفع التجريبي",
-  FAILED: "لم تكتمل عملية الدفع",
-  REFUSED: "رفض مزود الاختبار العملية",
-  TIMED_OUT: "انتهت مهلة عملية الدفع",
-  CANCELLED: "أُلغيت عملية الدفع",
-  PARTIALLY_REFUNDED: "تم استرداد جزء من المبلغ",
-  REFUNDED: "تم استرداد المبلغ",
-};
-
-async function requestApi<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  headers.set("Content-Type", "application/json");
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-  });
-  const payload = (await response.json()) as ApiResponse<T>;
-
-  if (!response.ok || !payload.success || payload.data === undefined) {
-    throw new Error(payload.message ?? "تعذّر قراءة حالة الدفع");
-  }
-
-  return payload.data;
-}
+import {
+  formatPrice,
+  paymentStatusLabel,
+  providerLabel,
+  requestApi,
+  type Payment,
+} from "../_lib/quickbook";
 
 function PaymentResultContent() {
   const searchParams = useSearchParams();
@@ -68,6 +19,7 @@ function PaymentResultContent() {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [simulating, setSimulating] = useState(false);
 
   useEffect(() => {
     if (!paymentId) {
@@ -135,6 +87,37 @@ function PaymentResultContent() {
     };
   }, [cancelled, paymentId, paypalToken]);
 
+  async function simulateMockCompletion() {
+    if (!payment?.providerReference) {
+      return;
+    }
+
+    setSimulating(true);
+    setError("");
+    try {
+      const updated = await requestApi<Payment>(
+        "/api/v1/payments/mock/events",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            eventId: `mock_event_${crypto.randomUUID()}`,
+            providerReference: payment.providerReference,
+            status: "SUCCEEDED",
+          }),
+        },
+      );
+      setPayment(updated);
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : "تعذّر تسجيل نتيجة المحاكاة",
+      );
+    } finally {
+      setSimulating(false);
+    }
+  }
+
   return (
     <main className="payment-result-page">
       <section className="payment-result-card" aria-live="polite">
@@ -150,25 +133,49 @@ function PaymentResultContent() {
         {payment && (
           <>
             <p className={`payment-result-status status-${payment.status.toLowerCase()}`}>
-              {statusLabels[payment.status]}
+              {paymentStatusLabel(payment.status)}
             </p>
             <p className="result-details">
-              {payment.provider} ·{" "}
-              {new Intl.NumberFormat("ar-AE", {
-                style: "currency",
-                currency: payment.currency,
-              }).format(Number(payment.amount))}
+              {providerLabel(payment.provider)} ·{" "}
+              {formatPrice(payment.amount, payment.currency)}
             </p>
             {payment.status === "PROCESSING" && (
               <p className="pending-note">
                 لم نعتبر الرجوع من صفحة المزود نجاحًا؛ ننتظر تأكيد الخادم
               </p>
             )}
-            {payment.status === "SUCCEEDED" && (
-              <p className="result-details">
-                رقم الحجز: <strong>{payment.bookingCode}</strong>
-              </p>
+            {payment.status === "PROCESSING" && payment.provider === "MOCK" && (
+              <button
+                className="button button-yellow"
+                disabled={simulating}
+                onClick={() => void simulateMockCompletion()}
+                type="button"
+              >
+                {simulating ? "جارٍ تسجيل الحدث…" : "محاكاة وصول Webhook"}
+              </button>
             )}
+            {payment.status === "SUCCEEDED" && (
+              <>
+                <p className="result-details">
+                  رقم الحجز: <strong>{payment.bookingCode}</strong>
+                </p>
+                <Link
+                  className="button button-yellow"
+                  href={`/booking/${encodeURIComponent(payment.bookingCode)}`}
+                >
+                  عرض تفاصيل الحجز
+                </Link>
+              </>
+            )}
+            {payment.status !== "PROCESSING" &&
+              payment.status !== "SUCCEEDED" && (
+                <Link
+                  className="text-link"
+                  href={`/booking/${encodeURIComponent(payment.bookingCode)}`}
+                >
+                  العودة لتفاصيل الحجز والمحاولة مجددًا
+                </Link>
+              )}
           </>
         )}
         {!loading && payment?.status === "PROCESSING" && (

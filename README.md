@@ -33,6 +33,20 @@ environments and must never be configured with live credentials.
 The web app is available at `http://localhost:3000`; the API listens on
 `http://localhost:4000`.
 
+## Frontend booking flow
+
+- `/` lists the available services.
+- `/booking/new?serviceId=...` selects an available date and time.
+- `/booking/confirm?...` collects contact details and creates the booking after
+  the customer reviews the appointment.
+- `/booking/:bookingCode` is the single confirmation and booking-status page;
+  it also links to the separate payment step.
+- `/payment?bookingCode=...` starts a mock or configured sandbox payment.
+- `/payment-result?paymentId=...` displays the server-confirmed payment result.
+
+The booking details page shows the latest payment state without mixing payment
+initiation into booking creation.
+
 ## Booking API
 
 - `GET /api/v1/services` — list active consultation services.
@@ -55,6 +69,8 @@ cancelled bookings release their slots.
   and a JSON body such as `{"bookingCode":"...","provider":"MOCK","outcome":"SUCCESS"}`.
 - `GET /api/v1/payments/:paymentId` — retrieve the payment state and event
   history.
+- `GET /api/v1/payments/by-booking/:bookingCode` — retrieve the latest payment
+  attempt for the booking, or `null` before the first attempt.
 - `POST /api/v1/payments/:paymentId/capture` — capture an approved PayPal order
   server-side after the user returns from PayPal.
 - `POST /api/v1/payments/webhooks/stripe` and
