@@ -61,3 +61,37 @@ test("rejects an unsigned Stripe webhook", async () => {
     PaymentWebhookVerificationError,
   );
 });
+
+test("rejects a correctly signed Stripe live-mode event", async () => {
+  const stripe = new Stripe("sk_test_unit_test_key");
+  const provider = createGateway();
+  const payload = JSON.stringify({
+    id: "evt_live_checkout",
+    object: "event",
+    api_version: "2026-03-25.clover",
+    created: 1_800_000_000,
+    data: {
+      object: {
+        id: "cs_live_checkout",
+        object: "checkout.session",
+        payment_status: "paid",
+      },
+    },
+    livemode: true,
+    pending_webhooks: 1,
+    request: null,
+    type: "checkout.session.completed",
+  });
+  const signature = await stripe.webhooks.generateTestHeaderStringAsync({
+    payload,
+    secret: webhookSecret,
+  });
+
+  await assert.rejects(
+    provider.verifyAndParseEvent(JSON.parse(payload), {
+      rawBody: Buffer.from(payload),
+      headers: { "stripe-signature": signature },
+    }),
+    PaymentWebhookVerificationError,
+  );
+});

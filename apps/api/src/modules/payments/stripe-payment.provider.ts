@@ -47,7 +47,7 @@ export class StripePaymentGateway implements PaymentProvider {
 
   constructor(private readonly config: StripePaymentConfig) {
     if (
-      process.env.PAYMENT_MODE !== "test" ||
+      process.env.PAYMENT_MODE?.trim() !== "test" ||
       !config.secretKey.startsWith("sk_test_") ||
       !config.webhookSecret.startsWith("whsec_")
     ) {
@@ -144,6 +144,12 @@ export class StripePaymentGateway implements PaymentProvider {
     } catch {
       throw new PaymentWebhookVerificationError(
         "توقيع Stripe Webhook غير صالح",
+      );
+    }
+
+    if (event.livemode) {
+      throw new PaymentWebhookVerificationError(
+        "أحداث Stripe Live غير مدعومة في QuickBook",
       );
     }
 

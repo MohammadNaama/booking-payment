@@ -135,8 +135,8 @@ function PaymentContent() {
         <FlowSteps current={4} />
         <div className="flow-heading">
           <p className="section-kicker">الخطوة الرابعة / الدفع</p>
-          <h1>محاكاة آمنة<br /><span>بلا دفع حقيقي</span></h1>
-          <p>اختر بوابة اختبار، وسنحدّث حالة الحجز من الخادم بعد وصول النتيجة</p>
+          <h1>دفع اختباري<br /><span>بلا معاملات حقيقية</span></h1>
+          <p>اختر بوابة الدفع التجريبية، وسنؤكد النتيجة من الخادم بعد إتمام العملية</p>
         </div>
 
         {loading ? (
@@ -248,12 +248,20 @@ function PaymentContent() {
                     onClick={() => void startPayment()}
                     type="button"
                   >
-                    {starting ? "جارٍ بدء المحاكاة…" : "بدء الدفع التجريبي"}
+                    {starting
+                      ? selectedProvider === "STRIPE"
+                        ? "جارٍ فتح Stripe Sandbox…"
+                        : "جارٍ بدء الدفع التجريبي…"
+                      : selectedProvider === "STRIPE"
+                        ? "المتابعة إلى Stripe Sandbox"
+                        : "بدء الدفع التجريبي"}
                     <span aria-hidden="true">↗</span>
                   </button>
                 </div>
                 <p className="demo-disclaimer">
-                  لا تدخل بيانات بطاقة حقيقية؛ تُستخدم بيئات اختبار فقط
+                  {selectedProvider === "STRIPE"
+                    ? "ستنتقل إلى صفحة Stripe Sandbox الآمنة؛ استخدم بيانات البطاقة الاختبارية فقط"
+                    : "لا تدخل بيانات بطاقة حقيقية؛ تُستخدم بيئات اختبار فقط"}
                 </p>
               </>
             )}

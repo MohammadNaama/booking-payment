@@ -18,10 +18,17 @@ function requiredEnvironmentValue(name: string): string {
 }
 
 function isStripeSandboxConfigured(): boolean {
+  const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET?.trim();
+
   return (
-    process.env.PAYMENT_MODE === "test" &&
-    process.env.STRIPE_SECRET_KEY?.startsWith("sk_test_") === true &&
-    process.env.STRIPE_WEBHOOK_SECRET?.startsWith("whsec_") === true
+    process.env.PAYMENT_MODE?.trim() === "test" &&
+    secretKey !== undefined &&
+    secretKey.startsWith("sk_test_") &&
+    secretKey.length > "sk_test_".length &&
+    webhookSecret !== undefined &&
+    webhookSecret.startsWith("whsec_") &&
+    webhookSecret.length > "whsec_".length
   );
 }
 

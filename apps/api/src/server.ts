@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./config/load-env";
 import { app } from "./app";
 import { prisma } from "./config/prisma";
 

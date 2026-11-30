@@ -81,8 +81,11 @@ cancelled bookings release their slots.
 Set `PAYMENT_MODE=test` in the root `.env` to keep integrations in test mode.
 Stripe additionally requires `STRIPE_SECRET_KEY=sk_test_...` and
 `STRIPE_WEBHOOK_SECRET=whsec_...`. For local webhook forwarding, run
-`stripe listen --forward-to localhost:4000/api/v1/payments/webhooks/stripe`
-and copy its signing secret into `.env`.
+`stripe listen --forward-to http://localhost:4000/api/v1/payments/webhooks/stripe`
+and copy its signing secret into the root `.env` as `STRIPE_WEBHOOK_SECRET`.
+The API loads that root environment file independently of its working
+directory. The Stripe provider remains disabled until both test credentials
+and the webhook signing secret are present.
 
 PayPal requires a Sandbox app's `PAYPAL_CLIENT_ID` and
 `PAYPAL_CLIENT_SECRET`, plus its configured `PAYPAL_WEBHOOK_ID`. The adapter
