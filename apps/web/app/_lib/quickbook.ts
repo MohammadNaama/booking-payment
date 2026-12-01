@@ -1,3 +1,5 @@
+import { t } from "@quickbook/translations";
+
 export const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000"
 ).replace(/\/$/, "");
@@ -39,6 +41,7 @@ export type Booking = {
   expiresAt: string | null;
   cancelledAt: string | null;
   service: {
+    slug: string;
     name: string;
     durationMinutes: number;
   };
@@ -85,14 +88,30 @@ export async function requestApi<T>(
 ): Promise<T> {
   const headers = new Headers(init?.headers);
   headers.set("Content-Type", "application/json");
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-  });
-  const payload = (await response.json()) as ApiResponse<T>;
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw error;
+    }
+    throw new Error(t("Unable to reach the server. Please try again."));
+  }
+
+  let payload: ApiResponse<T>;
+  try {
+    payload = (await response.json()) as ApiResponse<T>;
+  } catch {
+    throw new Error(t("The server returned an invalid response."));
+  }
 
   if (!response.ok || !payload.success || payload.data === undefined) {
-    throw new Error(payload.message ?? "تعذّر إكمال الطلب. حاول مرة أخرى");
+    throw new Error(
+      t(payload.message ?? "The request could not be completed. Please try again."),
+    );
   }
 
   return payload.data;
@@ -102,7 +121,7 @@ export async function getService(serviceId: string): Promise<Service> {
   const services = await requestApi<Service[]>("/api/v1/services");
   const service = services.find((item) => item.id === serviceId);
   if (!service) {
-    throw new Error("الخدمة المطلوبة غير متاحة");
+    throw new Error(t("The requested service is unavailable."));
   }
   return service;
 }
@@ -181,46 +200,46 @@ export function formatPrice(price: string, currency: string): string {
 export function bookingStatusLabel(status: BookingStatus): string {
   switch (status) {
     case "CONFIRMED":
-      return "مؤكد";
+      return t("Confirmed");
     case "CANCELLED":
-      return "ملغي";
+      return t("Cancelled");
     case "EXPIRED":
-      return "انتهت المهلة";
+      return t("Expired");
     default:
-      return "بانتظار الدفع";
+      return t("Awaiting payment");
   }
 }
 
 export function paymentStatusLabel(status: PaymentStatus): string {
   switch (status) {
     case "INITIATED":
-      return "جاري بدء الدفع";
+      return t("Starting payment");
     case "PROCESSING":
-      return "قيد التحقق من الخادم";
+      return t("Awaiting server confirmation");
     case "SUCCEEDED":
-      return "تم الدفع التجريبي";
+      return t("Test payment completed");
     case "FAILED":
-      return "فشلت العملية";
+      return t("Payment failed");
     case "REFUSED":
-      return "تم رفض العملية";
+      return t("Payment was declined");
     case "TIMED_OUT":
-      return "انتهت مهلة الدفع";
+      return t("Payment timed out");
     case "CANCELLED":
-      return "أُلغيت العملية";
+      return t("Payment cancelled");
     case "PARTIALLY_REFUNDED":
-      return "تم استرداد جزء من المبلغ";
+      return t("Partially refunded");
     case "REFUNDED":
-      return "تم الاسترداد";
+      return t("Refunded");
   }
 }
 
 export function providerLabel(provider: PaymentProviderName): string {
   switch (provider) {
     case "STRIPE":
-      return "Stripe Sandbox";
+      return t("Stripe Sandbox");
     case "PAYPAL":
-      return "PayPal Sandbox";
+      return t("PayPal Sandbox");
     default:
-      return "محاكاة محلية";
+      return t("Local simulation");
   }
 }

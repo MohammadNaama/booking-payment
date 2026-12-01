@@ -17,6 +17,7 @@ function toBookingView(booking: BookingRecord) {
     expiresAt: booking.expiresAt?.toISOString() ?? null,
     cancelledAt: booking.cancelledAt?.toISOString() ?? null,
     service: {
+      slug: booking.availabilitySlot.service.slug,
       name: booking.availabilitySlot.service.name,
       durationMinutes: booking.availabilitySlot.service.durationMinutes,
     },
@@ -39,7 +40,7 @@ export class BookingService {
   async getByCode(bookingCode: string) {
     const booking = await this.repository.findByCode(bookingCode);
     if (!booking) {
-      throw new NotFoundError("الحجز المطلوب غير موجود");
+      throw new NotFoundError("The requested booking was not found.");
     }
 
     return toBookingView(booking);
@@ -53,7 +54,7 @@ export class BookingService {
     );
 
     if (!booking || booking.status !== BookingStatus.CANCELLED) {
-      throw new NotFoundError("الحجز المطلوب غير موجود");
+      throw new NotFoundError("The requested booking was not found.");
     }
 
     return toBookingView(booking);

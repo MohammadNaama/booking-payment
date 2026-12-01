@@ -31,7 +31,7 @@ export interface MockProviderEventDto {
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new ValidationError("أرسل بيانات الدفع بصيغة صحيحة");
+    throw new ValidationError("Provide valid payment details.");
   }
 
   return value as Record<string, unknown>;
@@ -39,7 +39,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 
 function requiredString(
   value: unknown,
-  fieldName: string,
+  _fieldName: string,
   maxLength: number,
 ): string {
   if (
@@ -47,7 +47,7 @@ function requiredString(
     value.trim().length === 0 ||
     value.trim().length > maxLength
   ) {
-    throw new ValidationError(`قيمة ${fieldName} مطلوبة أو تجاوزت الحد المسموح`);
+    throw new ValidationError("A required payment field is missing or exceeds the allowed limit.");
   }
 
   return value.trim();
@@ -77,15 +77,15 @@ export function parseStartPaymentDto(value: unknown): StartPaymentDto {
     typeof rawProvider === "string" ? rawProvider.toUpperCase() : "";
 
   if (!isPaymentProviderChoice(provider)) {
-    throw new ValidationError("اختر مزود دفع تجريبيًا صالحًا");
+    throw new ValidationError("Choose a valid test payment provider.");
   }
 
-  const bookingCode = requiredString(input.bookingCode, "رقم الحجز", 64);
+  const bookingCode = requiredString(input.bookingCode, "booking code", 64);
 
   if (provider === "MOCK") {
     const outcome = input.outcome ?? "SUCCESS";
     if (!isMockPaymentOutcome(outcome)) {
-      throw new ValidationError("اختر نتيجة دفع تجريبية صالحة");
+      throw new ValidationError("Choose a valid test payment outcome.");
     }
 
     return { bookingCode, provider, outcome };
@@ -93,7 +93,7 @@ export function parseStartPaymentDto(value: unknown): StartPaymentDto {
 
   if (input.outcome !== undefined) {
     throw new ValidationError(
-      "لا تحدد نتيجة محاكاة عند استخدام مزود دفع خارجي",
+      "Do not provide a simulated outcome when using an external payment provider.",
     );
   }
 
@@ -108,7 +108,7 @@ export function parseIdempotencyKey(value: unknown): string {
     !/^[\x21-\x7e]+$/.test(value)
   ) {
     throw new ValidationError(
-      "أرسل مفتاح Idempotency-Key صالحًا بطول من 8 إلى 128 حرفًا",
+      "Provide a valid Idempotency-Key between 8 and 128 characters.",
     );
   }
 
@@ -127,14 +127,14 @@ export function parseMockProviderEventDto(
     status !== "REFUSED" &&
     status !== "TIMED_OUT"
   ) {
-    throw new ValidationError("حالة حدث الدفع التجريبي غير صالحة");
+    throw new ValidationError("The test payment event status is invalid.");
   }
 
   return {
-    eventId: requiredString(input.eventId, "معرّف الحدث", 128),
+    eventId: requiredString(input.eventId, "event ID", 128),
     providerReference: requiredString(
       input.providerReference,
-      "مرجع الدفع",
+      "payment reference",
       160,
     ),
     status,

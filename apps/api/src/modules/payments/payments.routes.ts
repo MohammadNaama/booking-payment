@@ -21,7 +21,7 @@ router.get("/providers", (_request, response) => {
 
 router.post("/mock/events", async (request, response) => {
   if (process.env.NODE_ENV === "production") {
-    throw new NotFoundError("المسار المطلوب غير موجود");
+    throw new NotFoundError("The requested route was not found.");
   }
 
   const provider = createPaymentProvider(PaymentProvider.MOCK);
@@ -40,7 +40,7 @@ router.post("/mock/events", async (request, response) => {
   response.json({
     success: true,
     data: payment,
-    message: "تم تسجيل حدث بوابة الدفع التجريبية",
+    message: "The test payment provider event has been recorded.",
   });
 });
 
@@ -61,18 +61,18 @@ router.post("/", async (request, response) => {
   response.status(result.created ? 201 : 200).json({
     success: true,
     data: result.payment,
-    message: "تمت معالجة محاولة الدفع التعليمية",
+    message: "The educational payment attempt has been processed.",
   });
 });
 
 router.post("/:paymentId/capture", async (request, response) => {
   const payment = await paymentRepository.findById(request.params.paymentId);
   if (!payment) {
-    throw new NotFoundError("عملية الدفع المطلوبة غير موجودة");
+    throw new NotFoundError("The requested payment was not found.");
   }
   if (payment.provider !== PaymentProvider.PAYPAL) {
     throw new PaymentConflictError(
-      "التقاط الدفع من المتصفح متاح فقط لطلب PayPal",
+      "Browser payment capture is only available for PayPal orders.",
     );
   }
 
@@ -84,7 +84,7 @@ router.post("/:paymentId/capture", async (request, response) => {
   response.json({
     success: true,
     data: updatedPayment,
-    message: "تم التحقق من نتيجة الالتقاط من PayPal",
+    message: "The PayPal capture result has been verified.",
   });
 });
 

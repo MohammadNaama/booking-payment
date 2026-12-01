@@ -53,7 +53,7 @@ function assertSameRequest(
     payment.requestFingerprint !== input.requestFingerprint
   ) {
     throw new PaymentConflictError(
-      "مفتاح Idempotency-Key مستخدم لطلب دفع مختلف",
+      "This Idempotency-Key was already used for a different payment request.",
     );
   }
 }
@@ -82,7 +82,7 @@ export class PaymentRepository {
           });
 
           if (!booking) {
-            throw new NotFoundError("الحجز المطلوب غير موجود");
+            throw new NotFoundError("The requested booking was not found.");
           }
 
           const now = new Date();
@@ -103,13 +103,13 @@ export class PaymentRepository {
             }
 
             throw new PaymentConflictError(
-              "الحجز غير متاح لبدء عملية دفع جديدة",
+              "The booking is not available for a new payment attempt.",
             );
           }
 
           if (booking.amount.lessThanOrEqualTo(0)) {
             throw new PaymentConflictError(
-              "لا يمكن إنشاء دفعة لحجز لا يتطلب مبلغًا",
+              "A payment cannot be created for a booking that has no amount due.",
             );
           }
 
@@ -125,7 +125,7 @@ export class PaymentRepository {
 
           if (activePayment) {
             throw new PaymentConflictError(
-              "توجد عملية دفع قيد التنفيذ لهذا الحجز",
+              "A payment for this booking is already in progress.",
             );
           }
 
@@ -142,7 +142,7 @@ export class PaymentRepository {
                 create: {
                   provider: input.provider,
                   type: PaymentEventType.PAYMENT_CREATED,
-                  message: "تم إنشاء محاولة دفع تعليمية",
+                  message: "An educational payment attempt was created.",
                 },
               },
             },
@@ -155,7 +155,7 @@ export class PaymentRepository {
       );
 
       if (result.kind === "expired") {
-        throw new PaymentConflictError("انتهت صلاحية الحجز");
+        throw new PaymentConflictError("The booking has expired.");
       }
 
       return result;
@@ -175,7 +175,7 @@ export class PaymentRepository {
       }
 
       throw new PaymentConflictError(
-        "توجد عملية دفع أخرى قيد التنفيذ أو تعارضت المحاولة. أعد المحاولة",
+        "Another payment is in progress or the attempt conflicted. Try again.",
       );
     }
   }
@@ -222,12 +222,12 @@ export class PaymentRepository {
           });
 
           if (!payment) {
-            throw new NotFoundError("عملية الدفع المطلوبة غير موجودة");
+            throw new NotFoundError("The requested payment was not found.");
           }
 
           if (payment.provider !== event.provider) {
             throw new PaymentConflictError(
-              "مزود حدث الدفع لا يطابق مزود العملية",
+              "The payment event provider does not match the payment provider.",
             );
           }
 
@@ -249,7 +249,7 @@ export class PaymentRepository {
             payment.providerReference !== event.providerReference
           ) {
             throw new PaymentConflictError(
-              "مرجع الدفع لا يطابق العملية المسجلة",
+              "The payment reference does not match the recorded payment.",
             );
           }
 
@@ -293,7 +293,7 @@ export class PaymentRepository {
 
               if (booking?.status !== BookingStatus.CONFIRMED) {
                 message =
-                  "نجح الدفع التجريبي لكن الحجز لم يعد نشطًا؛ يلزم التعامل مع الحالة";
+                  "The test payment succeeded, but the booking is no longer active and requires review.";
               }
             }
           }
@@ -328,7 +328,7 @@ export class PaymentRepository {
           });
 
           if (!updatedPayment) {
-            throw new NotFoundError("عملية الدفع المطلوبة غير موجودة");
+            throw new NotFoundError("The requested payment was not found.");
           }
 
           return updatedPayment;
@@ -353,7 +353,7 @@ export class PaymentRepository {
       }
 
       throw new PaymentConflictError(
-        "تعارض تحديث حالة الدفع. أعد إرسال حدث المزود",
+        "The payment status update conflicted. Resend the provider event.",
       );
     }
   }
@@ -372,6 +372,6 @@ function paymentEventType(status: PaymentStatus): PaymentEventType {
     case PaymentStatus.TIMED_OUT:
       return PaymentEventType.PAYMENT_TIMED_OUT;
     default:
-      throw new PaymentConflictError("حالة الدفع غير قابلة للتحديث");
+      throw new PaymentConflictError("The payment status cannot be updated.");
   }
 }

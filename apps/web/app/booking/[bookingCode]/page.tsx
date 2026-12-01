@@ -9,6 +9,7 @@ import {
   type FormEvent,
 } from "react";
 import { SiteHeader } from "../../_components/site-header";
+import { t } from "@quickbook/translations";
 import {
   bookingStatusLabel,
   formatPrice,
@@ -51,7 +52,7 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "تعذّر تحميل تفاصيل الحجز",
+          : t("Could not load booking details."),
       );
     } finally {
       setRefreshing(false);
@@ -72,7 +73,7 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
           setError(
             requestError instanceof Error
               ? requestError.message
-              : "تعذّر تحميل تفاصيل الحجز",
+              : t("Could not load booking details."),
           );
         }
       })
@@ -105,7 +106,7 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "تعذّر إلغاء الحجز",
+          : t("Could not cancel the booking."),
       );
     } finally {
       setCancelling(false);
@@ -122,43 +123,43 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
       <SiteHeader />
       <section className="flow-page booking-details-page">
         <div className="flow-heading">
-          <p className="section-kicker">حجزك / التفاصيل والحالة</p>
-          <h1>كل تفاصيلك<br /><span>في مكان واحد</span></h1>
-          <p>احتفظ برقم الحجز للعودة إلى هذه الصفحة ومتابعة آخر تحديث</p>
+          <p className="section-kicker">{t("Your booking")} / {t("Details and status")}</p>
+          <h1>{t("All your details")}<br /><span>{t("in one place")}</span></h1>
+          <p>{t("Keep your booking number to return here and check the latest updates.")}</p>
         </div>
 
         {loading ? (
-          <div className="flow-card slot-state" role="status">نحمّل تفاصيل الحجز…</div>
+          <div className="flow-card slot-state" role="status">{t("Loading booking details…")}</div>
         ) : error && !booking ? (
           <div className="flow-card state-panel">
             <p className="form-error" role="alert">{error}</p>
-            <Link className="button button-yellow" href="/">العودة للخدمات</Link>
+            <Link className="button button-yellow" href="/">{t("Back to services")}</Link>
           </div>
         ) : booking ? (
           <section className="flow-card booking-detail-card" aria-live="polite">
             <div className="detail-status-heading">
               <div>
-                <span className="booking-label">حالة الحجز</span>
+                <span className="booking-label">{t("Booking status")}</span>
                 <h2>{bookingStatusLabel(booking.status)}</h2>
               </div>
               <span className={`status-pill status-${booking.status.toLowerCase()}`}>
-                {booking.status === "CONFIRMED" ? "مكتمل" : "محدّث"}
+                {booking.status === "CONFIRMED" ? t("Complete") : t("Updated")}
               </span>
             </div>
 
             <div className="booking-code-panel">
-              <span>رقم الحجز</span>
+              <span>{t("Booking number")}</span>
               <strong className="booking-code">{booking.bookingCode}</strong>
             </div>
 
             <dl className="booking-detail-list">
-              <div><dt>الخدمة</dt><dd>{booking.service.name}</dd></div>
-              <div><dt>الموعد</dt><dd>{formatSlot(booking.slot.startsAt)}</dd></div>
-              <div><dt>مدة الجلسة</dt><dd>{booking.service.durationMinutes} دقيقة</dd></div>
-              <div><dt>السعر</dt><dd>{formatPrice(booking.amount, booking.currency)}</dd></div>
+              <div><dt>{t("Service")}</dt><dd>{t(booking.service.slug)}</dd></div>
+              <div><dt>{t("Time")}</dt><dd>{formatSlot(booking.slot.startsAt)}</dd></div>
+              <div><dt>{t("Session duration")}</dt><dd>{booking.service.durationMinutes} {t("minutes")}</dd></div>
+              <div><dt>{t("Price")}</dt><dd>{formatPrice(booking.amount, booking.currency)}</dd></div>
               {booking.expiresAt && booking.status === "PENDING_PAYMENT" && (
                 <div>
-                  <dt>إتمام الحجز قبل</dt>
+                  <dt>{t("Complete booking by")}</dt>
                   <dd>
                     {new Intl.DateTimeFormat("ar-AE", {
                       timeZone: "Asia/Dubai",
@@ -171,14 +172,14 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
             </dl>
 
             <div className="payment-status detail-payment-status">
-              <span className="booking-label">حالة الدفع</span>
+              <span className="booking-label">{t("Payment status")}</span>
               {payment ? (
                 <>
                   <strong>{paymentStatusLabel(payment.status)}</strong>
                   <span>{providerLabel(payment.provider)}</span>
                 </>
               ) : (
-                <span>لم تبدأ عملية دفع لهذا الحجز</span>
+                <span>{t("No payment has been started for this booking.")}</span>
               )}
             </div>
 
@@ -186,12 +187,12 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
 
             {booking.status === "PENDING_PAYMENT" && paymentInProgress && payment && (
               <div className="pending-note detail-note">
-                عملية الدفع قيد المعالجة، لن نبدأ محاولة أخرى حتى تصل النتيجة
+                {t("Payment is processing. We will not start another attempt until the result arrives.")}
                 <Link
                   className="text-link"
                   href={`/payment-result?paymentId=${encodeURIComponent(payment.id)}`}
                 >
-                  متابعة نتيجة الدفع
+                  {t("View payment result")}
                 </Link>
               </div>
             )}
@@ -201,7 +202,7 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
                 className="button button-yellow submit-button"
                 href={`/payment?bookingCode=${encodeURIComponent(booking.bookingCode)}`}
               >
-                متابعة إلى الدفع <span aria-hidden="true">↗</span>
+                {t("Continue to payment")} <span aria-hidden="true">↗</span>
               </Link>
             )}
 
@@ -213,14 +214,14 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
                   onClick={() => setCancellationOpen(true)}
                   type="button"
                 >
-                  إلغاء الحجز
+                  {t("Cancel booking")}
                 </button>
               )}
 
             {cancellationOpen && booking.status === "PENDING_PAYMENT" && (
               <form className="booking-form cancellation-form" onSubmit={cancelBooking}>
                 <label>
-                  البريد الإلكتروني المسجل للحجز
+                  {t("Email address used for this booking")}
                   <input
                     autoComplete="email"
                     onChange={(event) => setCustomerEmail(event.target.value)}
@@ -235,10 +236,10 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
                     onClick={() => setCancellationOpen(false)}
                     type="button"
                   >
-                    الإبقاء على الحجز
+                    {t("Keep booking")}
                   </button>
                   <button className="cancel-confirm-button" disabled={cancelling}>
-                    {cancelling ? "جارٍ الإلغاء…" : "تأكيد الإلغاء"}
+                    {cancelling ? t("Cancelling…") : t("Confirm cancellation")}
                   </button>
                 </div>
               </form>
@@ -250,10 +251,10 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
               onClick={() => void refreshDetails()}
               type="button"
             >
-              {refreshing ? "جارٍ تحديث الحالة…" : "تحديث حالة الحجز والدفع"}
+              {refreshing ? t("Updating status…") : t("Refresh booking and payment status")}
             </button>
             <p className="demo-disclaimer">
-              QuickBook تعليمي؛ لا توجد مدفوعات حقيقية
+              {t("QuickBook is for education. No real payments are made.")}
             </p>
           </section>
         ) : null}
@@ -269,7 +270,7 @@ function BookingDetailsRoute() {
 
 export default function BookingDetailsPage() {
   return (
-    <Suspense fallback={<main className="flow-page"><p>جارٍ تحميل تفاصيل الحجز…</p></main>}>
+    <Suspense fallback={<main className="flow-page"><p>{t("Loading booking details…")}</p></main>}>
       <BookingDetailsRoute />
     </Suspense>
   );

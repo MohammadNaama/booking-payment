@@ -23,35 +23,35 @@ export class NotFoundError extends AppError {
 }
 
 export class BookingConflictError extends AppError {
-  constructor(message = "الموعد لم يعد متاحًا. اختر موعدًا آخر") {
+  constructor(message = "The selected time is no longer available. Choose another time.") {
     super(409, message);
     this.name = "BookingConflictError";
   }
 }
 
 export class PaymentConflictError extends AppError {
-  constructor(message = "لا يمكن بدء عملية الدفع بهذه الحالة") {
+  constructor(message = "A payment cannot be started in the current state.") {
     super(409, message);
     this.name = "PaymentConflictError";
   }
 }
 
 export class PaymentProviderError extends AppError {
-  constructor(message = "تعذّر الوصول إلى بوابة الدفع التجريبية") {
+  constructor(message = "The test payment provider could not be reached.") {
     super(502, message);
     this.name = "PaymentProviderError";
   }
 }
 
 export class PaymentConfigurationError extends AppError {
-  constructor(message = "إعدادات مزود الدفع التجريبي غير مكتملة") {
+  constructor(message = "Test payment provider configuration is incomplete.") {
     super(503, message);
     this.name = "PaymentConfigurationError";
   }
 }
 
 export class PaymentWebhookVerificationError extends AppError {
-  constructor(message = "تعذّر التحقق من توقيع حدث الدفع") {
+  constructor(message = "The payment event signature could not be verified.") {
     super(400, message);
     this.name = "PaymentWebhookVerificationError";
   }

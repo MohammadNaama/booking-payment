@@ -120,7 +120,7 @@ export class PaymentService {
   async getById(paymentId: string) {
     const payment = await this.repository.findById(paymentId);
     if (!payment) {
-      throw new NotFoundError("عملية الدفع المطلوبة غير موجودة");
+      throw new NotFoundError("The requested payment was not found.");
     }
 
     return toPaymentView(payment);
@@ -134,11 +134,11 @@ export class PaymentService {
   async capture(paymentId: string) {
     const payment = await this.repository.findById(paymentId);
     if (!payment) {
-      throw new NotFoundError("عملية الدفع المطلوبة غير موجودة");
+      throw new NotFoundError("The requested payment was not found.");
     }
 
     if (payment.provider !== this.provider.name) {
-      throw new PaymentConflictError("مزود الدفع لا يطابق العملية");
+      throw new PaymentConflictError("The payment provider does not match this payment.");
     }
 
     if (isTerminal(payment.status)) {
@@ -147,19 +147,19 @@ export class PaymentService {
 
     if (payment.status !== PaymentStatus.PROCESSING) {
       throw new PaymentConflictError(
-        "لا يمكن التقاط دفعة لم تصل إلى حالة المعالجة",
+        "A payment cannot be captured before it enters the processing state.",
       );
     }
 
     if (!this.provider.capturePayment) {
       throw new PaymentConflictError(
-        "لا يدعم مزود الدفع عملية الالتقاط من هذا المسار",
+        "The payment provider does not support capture through this route.",
       );
     }
 
     if (!payment.providerReference) {
       throw new PaymentConflictError(
-        "لا يوجد مرجع مزود لعملية الالتقاط",
+        "There is no provider reference for this capture operation.",
       );
     }
 
@@ -176,7 +176,7 @@ export class PaymentService {
         error,
       );
       throw new PaymentProviderError(
-        "تعذّر إكمال الالتقاط من بوابة الدفع التجريبية",
+        "The test payment provider could not complete the capture.",
       );
     }
 
@@ -192,7 +192,7 @@ export class PaymentService {
     );
 
     if (!payment) {
-      throw new NotFoundError("لم يتم العثور على عملية الدفع المرتبطة بالحدث");
+      throw new NotFoundError("The payment associated with this event was not found.");
     }
 
     return toPaymentView(

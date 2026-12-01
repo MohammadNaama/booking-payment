@@ -24,14 +24,14 @@ export interface StripePaymentConfig {
 
 function toMinorUnits(amount: string): number {
   if (!/^\d+(?:\.\d{1,2})?$/.test(amount)) {
-    throw new PaymentProviderError("قيمة المبلغ لا يدعمها Stripe Checkout");
+    throw new PaymentProviderError("Stripe Checkout does not support this currency.");
   }
 
   const [whole, fraction = ""] = amount.split(".");
   const minorUnits = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, "0"));
   const value = Number(minorUnits);
   if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new PaymentProviderError("قيمة مبلغ الدفع غير صالحة");
+    throw new PaymentProviderError("The payment amount is invalid.");
   }
 
   return value;
@@ -52,7 +52,7 @@ export class StripePaymentGateway implements PaymentProvider {
       !config.webhookSecret.startsWith("whsec_")
     ) {
       throw new PaymentConfigurationError(
-        "Stripe متاح فقط بمفاتيح الاختبار وإعدادات Webhook",
+        "Stripe is only available with test keys and webhook configuration.",
       );
     }
 
@@ -109,7 +109,7 @@ export class StripePaymentGateway implements PaymentProvider {
 
     if (!session.url) {
       throw new PaymentProviderError(
-        "لم يُرجع Stripe رابط إتمام الدفع التجريبي",
+        "Stripe did not return a test checkout URL.",
       );
     }
 
@@ -119,7 +119,7 @@ export class StripePaymentGateway implements PaymentProvider {
       eventId: `stripe_session_${session.id}`,
       status: PaymentStatus.PROCESSING,
       checkoutUrl: session.url,
-      message: "تم إنشاء جلسة Stripe الاختبارية. بانتظار Webhook مؤكد",
+      message: "The Stripe test checkout session was created. Waiting for a verified webhook.",
     };
   }
 
@@ -130,7 +130,7 @@ export class StripePaymentGateway implements PaymentProvider {
     const signature = context.headers["stripe-signature"];
     if (!context.rawBody || !signature) {
       throw new PaymentWebhookVerificationError(
-        "بيانات توقيع Stripe أو جسم الطلب الخام غير موجودة",
+        "The Stripe signature or raw request body is missing.",
       );
     }
 
@@ -143,13 +143,13 @@ export class StripePaymentGateway implements PaymentProvider {
       );
     } catch {
       throw new PaymentWebhookVerificationError(
-        "توقيع Stripe Webhook غير صالح",
+        "The Stripe webhook signature is invalid.",
       );
     }
 
     if (event.livemode) {
       throw new PaymentWebhookVerificationError(
-        "أحداث Stripe Live غير مدعومة في QuickBook",
+        "Live Stripe events are not supported in QuickBook.",
       );
     }
 
@@ -165,20 +165,20 @@ export class StripePaymentGateway implements PaymentProvider {
             : PaymentStatus.PROCESSING;
         message =
           status === PaymentStatus.SUCCEEDED
-            ? "أكد Stripe اكتمال الدفع التجريبي"
-            : "اكتمل Checkout لكن الدفع لا يزال قيد المعالجة";
+            ? "Stripe confirmed the test payment."
+            : "Checkout completed, but the payment is still processing.";
         break;
       case "checkout.session.async_payment_succeeded":
         status = PaymentStatus.SUCCEEDED;
-        message = "أكد Stripe نجاح الدفع غير المتزامن";
+        message = "Stripe confirmed the asynchronous payment succeeded.";
         break;
       case "checkout.session.async_payment_failed":
         status = PaymentStatus.FAILED;
-        message = "أكد Stripe فشل الدفع";
+        message = "Stripe confirmed the payment failed.";
         break;
       case "checkout.session.expired":
         status = PaymentStatus.TIMED_OUT;
-        message = "انتهت صلاحية جلسة Stripe";
+        message = "The Stripe checkout session expired.";
         break;
       default:
         return null;

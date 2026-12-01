@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { t } from "@quickbook/translations";
 import {
   formatPrice,
   paymentStatusLabel,
@@ -71,7 +72,7 @@ function PaymentResultContent() {
         setError(
           requestError instanceof Error
             ? requestError.message
-            : "تعذّر قراءة حالة الدفع",
+            : t("Could not read payment status."),
         );
         setLoading(false);
       }
@@ -111,7 +112,7 @@ function PaymentResultContent() {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "تعذّر تسجيل نتيجة المحاكاة",
+          : t("Could not record the simulation result."),
       );
     } finally {
       setSimulating(false);
@@ -121,14 +122,14 @@ function PaymentResultContent() {
   return (
     <main className="payment-result-page">
       <section className="payment-result-card" aria-live="polite">
-        <span className="booking-label">QuickBook · بيئة اختبار</span>
-        <h1>حالة الدفع</h1>
+        <span className="booking-label">{t("QuickBook · Test environment")}</span>
+        <h1>{t("Payment status")}</h1>
         {!paymentId && (
           <p className="form-error" role="alert">
-            لم يتم العثور على رقم عملية الدفع
+            {t("No payment ID was found.")}
           </p>
         )}
-        {loading && paymentId && <p>نتحقق من حالة العملية من الخادم…</p>}
+        {loading && paymentId && <p>{t("Checking payment status with the server…")}</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
         {payment && (
           <>
@@ -141,7 +142,7 @@ function PaymentResultContent() {
             </p>
             {payment.status === "PROCESSING" && (
               <p className="pending-note">
-                لم نعتبر الرجوع من صفحة المزود نجاحًا؛ ننتظر تأكيد الخادم
+                {t("Returning from the provider does not mean success. Waiting for server confirmation.")}
               </p>
             )}
             {payment.status === "PROCESSING" && payment.provider === "MOCK" && (
@@ -151,19 +152,19 @@ function PaymentResultContent() {
                 onClick={() => void simulateMockCompletion()}
                 type="button"
               >
-                {simulating ? "جارٍ تسجيل الحدث…" : "محاكاة وصول Webhook"}
+                {simulating ? t("Recording the event…") : t("Simulate webhook delivery")}
               </button>
             )}
             {payment.status === "SUCCEEDED" && (
               <>
                 <p className="result-details">
-                  رقم الحجز: <strong>{payment.bookingCode}</strong>
+                  {t("Booking number")}: <strong>{payment.bookingCode}</strong>
                 </p>
                 <Link
                   className="button button-yellow"
                   href={`/booking/${encodeURIComponent(payment.bookingCode)}`}
                 >
-                  عرض تفاصيل الحجز
+                  {t("View booking details")}
                 </Link>
               </>
             )}
@@ -173,21 +174,21 @@ function PaymentResultContent() {
                   className="text-link"
                   href={`/booking/${encodeURIComponent(payment.bookingCode)}`}
                 >
-                  العودة لتفاصيل الحجز والمحاولة مجددًا
+                  {t("Return to booking details and try again")}
                 </Link>
               )}
           </>
         )}
         {!loading && payment?.status === "PROCESSING" && (
           <p className="result-details">
-            ما زالت الحالة قيد التحقق. يمكنك العودة لاحقًا لمراجعتها
+            {t("The status is still being verified. You can return later to check it.")}
           </p>
         )}
         <Link className="button button-yellow" href="/">
-          العودة إلى QuickBook <span aria-hidden="true">↗</span>
+          {t("Back to QuickBook")} <span aria-hidden="true">↗</span>
         </Link>
         <p className="demo-disclaimer">
-          تُستخدم بيئات اختبار فقط؛ لا توجد مدفوعات حقيقية
+          {t("Test environments only. No real payments are made.")}
         </p>
       </section>
     </main>
@@ -200,8 +201,8 @@ export default function PaymentResultPage() {
       fallback={
         <main className="payment-result-page">
           <section className="payment-result-card">
-            <h1>حالة الدفع</h1>
-            <p>جارٍ تحميل تفاصيل العملية…</p>
+            <h1>{t("Payment status")}</h1>
+            <p>{t("Loading payment details…")}</p>
           </section>
         </main>
       }

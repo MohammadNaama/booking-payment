@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/noto-kufi-arabic";
 import "./globals.css";
+import { t } from "@quickbook/translations";
 
 export const metadata: Metadata = {
-  title: "QuickBook — جلسة. فكرة. خطوة",
-  description: "احجز استشارتك التقنية القادمة مع QuickBook",
+  title: t("QuickBook — A session. An idea. A step"),
+  description: t("Book your next technology consultation with QuickBook"),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

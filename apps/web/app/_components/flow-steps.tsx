@@ -1,8 +1,10 @@
-const steps = ["الخدمة", "الموعد", "التأكيد", "الدفع"];
+import { t } from "@quickbook/translations";
+
+const steps = ["Service", "Time", "Confirmation", "Payment"];
 
 export function FlowSteps({ current }: { current: number }) {
   return (
-    <ol className="flow-steps" aria-label="خطوات الحجز">
+    <ol className="flow-steps" aria-label={t("Booking steps")}>
       {steps.map((step, index) => (
         <li
           aria-current={index + 1 === current ? "step" : undefined}
@@ -10,7 +12,7 @@ export function FlowSteps({ current }: { current: number }) {
           key={step}
         >
           <span>{index + 1}</span>
-          {step}
+          {t(step)}
         </li>
       ))}
     </ol>

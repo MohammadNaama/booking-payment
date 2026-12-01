@@ -3,18 +3,18 @@ import { ServicesRepository } from "./services.repository";
 
 const MAX_RANGE_DAYS = 31;
 
-function parseDate(value: unknown, fieldName: string): Date | undefined {
+function parseDate(value: unknown, _fieldName: string): Date | undefined {
   if (value === undefined) {
     return undefined;
   }
 
   if (typeof value !== "string" || value.trim() === "") {
-    throw new ValidationError(`قيمة ${fieldName} غير صالحة`);
+    throw new ValidationError("The requested date is invalid.");
   }
 
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) {
-    throw new ValidationError(`قيمة ${fieldName} غير صالحة`);
+    throw new ValidationError("The requested date is invalid.");
   }
 
   return parsed;
@@ -38,7 +38,7 @@ export class ServicesService {
   ) {
     const service = await this.repository.findActiveService(serviceId);
     if (!service) {
-      throw new NotFoundError("الخدمة المطلوبة غير موجودة");
+      throw new NotFoundError("The requested service was not found.");
     }
 
     const now = new Date();
@@ -51,7 +51,7 @@ export class ServicesService {
       to <= from ||
       to.getTime() - from.getTime() > MAX_RANGE_DAYS * 24 * 60 * 60 * 1000
     ) {
-      throw new ValidationError("الفترة المطلوبة يجب ألا تتجاوز 31 يومًا");
+      throw new ValidationError("The requested date range must not exceed 31 days.");
     }
 
     const slots = await this.repository.findAvailableSlots(

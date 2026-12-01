@@ -15,24 +15,24 @@ const prisma = new PrismaClient({
 const seedServices = [
   {
     slug: "technical-discovery",
-    name: "جلسة استكشاف تقني",
-    description: "رتّب أفكارك التقنية وحدد الخطوة التالية مع مستشار متخصص",
+    name: "Technical discovery session",
+    description: "Organize your technical ideas and define the next step with a specialist.",
     durationMinutes: 30,
     price: "149.00",
     currency: "AED",
   },
   {
     slug: "architecture-review",
-    name: "مراجعة معمارية النظام",
-    description: "مراجعة عملية للبنية الحالية وخيارات التوسع المناسبة",
+    name: "System architecture review",
+    description: "A practical review of your current architecture and suitable scaling options.",
     durationMinutes: 60,
     price: "349.00",
     currency: "AED",
   },
   {
     slug: "product-guidance",
-    name: "توجيه المنتج الرقمي",
-    description: "حوّل فكرتك إلى أولويات واضحة وخطة تنفيذ قابلة للقياس",
+    name: "Digital product guidance",
+    description: "Turn your idea into clear priorities and a measurable implementation plan.",
     durationMinutes: 45,
     price: "249.00",
     currency: "AED",
@@ -44,7 +44,7 @@ async function seed() {
     seedServices.map((service) =>
       prisma.service.upsert({
         where: { slug: service.slug },
-        update: { description: service.description },
+        update: { name: service.name, description: service.description },
         create: {
           ...service,
           price: new Prisma.Decimal(service.price),

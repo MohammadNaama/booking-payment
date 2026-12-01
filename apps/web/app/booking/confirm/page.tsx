@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { FlowSteps } from "../../_components/flow-steps";
 import { SiteHeader } from "../../_components/site-header";
+import { t } from "@quickbook/translations";
 import {
   formatPrice,
   formatSlot,
@@ -53,7 +54,7 @@ function ConfirmBookingContent() {
           setError(
             requestError instanceof Error
               ? requestError.message
-              : "تعذّر التحقق من تفاصيل الموعد",
+              : t("Could not verify the selected time."),
           );
         }
       } finally {
@@ -72,7 +73,7 @@ function ConfirmBookingContent() {
   async function confirmBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!slot) {
-      setError("لم يعد هذا الموعد متاحًا، اختر موعدًا آخر");
+      setError(t("This time is no longer available. Choose another time."));
       return;
     }
 
@@ -93,7 +94,7 @@ function ConfirmBookingContent() {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "تعذّر إنشاء الحجز",
+          : t("Could not create the booking."),
       );
     } finally {
       setSubmitting(false);
@@ -110,51 +111,51 @@ function ConfirmBookingContent() {
       <section className="flow-page">
         <FlowSteps current={3} />
         <div className="flow-heading">
-          <p className="section-kicker">الخطوة الثالثة / التأكيد</p>
-          <h1>راجع التفاصيل<br /><span>قبل تثبيت الحجز</span></h1>
-          <p>أدخل بيانات التواصل فقط، ولا تُدخل أي معلومات دفع</p>
+          <p className="section-kicker">{t("Step 3")} / {t("Confirmation")}</p>
+          <h1>{t("Review the details")}<br /><span>{t("before confirming your booking")}</span></h1>
+          <p>{t("Enter your contact details only. Do not enter any payment information.")}</p>
         </div>
 
         {loading ? (
-          <div className="flow-card slot-state" role="status">نتحقق من الموعد المختار…</div>
+          <div className="flow-card slot-state" role="status">{t("Verifying the selected time…")}</div>
         ) : !serviceId || !slotId ? (
           <div className="flow-card state-panel">
-            لم يتم اختيار خدمة وموعد
-            <Link className="button button-yellow" href="/">ابدأ من الخدمات</Link>
+            {t("No service or time has been selected.")}
+            <Link className="button button-yellow" href="/">{t("Start with services")}</Link>
           </div>
         ) : !service || !slot ? (
           <div className="flow-card state-panel">
             <p className="form-error" role="alert">
-              {error || "لم يعد الموعد متاحًا، اختر موعدًا آخر"}
+              {error || t("This time is no longer available. Choose another time.")}
             </p>
             <Link className="button button-yellow" href={backHref}>
-              اختيار موعد آخر
+              {t("Choose another time")}
             </Link>
           </div>
         ) : (
           <form className="flow-card booking-form" onSubmit={confirmBooking}>
             <div className="selection-summary service-summary">
               <div>
-                <span className="booking-label">ملخص الحجز</span>
-                <h2>{service.name}</h2>
+                <span className="booking-label">{t("Booking summary")}</span>
+                <h2>{t(service.slug)}</h2>
                 <p>{formatSlot(slot.startsAt)}</p>
-                <p>{service.durationMinutes} دقيقة</p>
+                <p>{service.durationMinutes} {t("minutes")}</p>
               </div>
               <strong>{formatPrice(service.price, service.currency)}</strong>
             </div>
             <label>
-              الاسم
+              {t("Name")}
               <input
                 autoComplete="name"
                 maxLength={100}
                 onChange={(event) => setCustomerName(event.target.value)}
-                placeholder="كيف نناديك؟"
+                placeholder={t("How should we address you?")}
                 required
                 value={customerName}
               />
             </label>
             <label>
-              البريد الإلكتروني
+              {t("Email address")}
               <input
                 autoComplete="email"
                 maxLength={254}
@@ -166,29 +167,29 @@ function ConfirmBookingContent() {
               />
             </label>
             <label>
-              ما الذي تود مناقشته؟ <span className="optional">(اختياري)</span>
+              {t("What would you like to discuss?")} <span className="optional">({t("optional")})</span>
               <textarea
                 maxLength={1000}
                 onChange={(event) => setCustomerMessage(event.target.value)}
-                placeholder="سطر أو سطران يساعداننا على الاستعداد"
+                placeholder={t("A sentence or two will help us prepare.")}
                 rows={3}
                 value={customerMessage}
               />
             </label>
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="flow-actions">
-              <Link className="text-link" href={backHref}>تغيير الموعد</Link>
+              <Link className="text-link" href={backHref}>{t("Change time")}</Link>
               <button
                 className="button button-yellow"
                 disabled={submitting}
                 type="submit"
               >
-                {submitting ? "جارٍ تثبيت الحجز…" : "تأكيد الحجز"}
+                {submitting ? t("Confirming your booking…") : t("Confirm booking")}
                 <span aria-hidden="true">↗</span>
               </button>
             </div>
             <p className="demo-disclaimer">
-              سيظهر الحجز بحالة انتظار الدفع، ويمكنك متابعة حالته أو إلغاؤه لاحقًا
+              {t("Your booking will be marked as awaiting payment. You can check its status or cancel it later.")}
             </p>
           </form>
         )}
@@ -199,7 +200,7 @@ function ConfirmBookingContent() {
 
 export default function ConfirmBookingPage() {
   return (
-    <Suspense fallback={<main className="flow-page"><p>جارٍ تحميل ملخص الحجز…</p></main>}>
+    <Suspense fallback={<main className="flow-page"><p>{t("Loading booking summary…")}</p></main>}>
       <ConfirmBookingContent />
     </Suspense>
   );

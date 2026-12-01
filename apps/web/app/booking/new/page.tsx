@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { FlowSteps } from "../../_components/flow-steps";
 import { SiteHeader } from "../../_components/site-header";
+import { t } from "@quickbook/translations";
 import {
   formatPrice,
   formatSlotDay,
@@ -60,7 +61,7 @@ function ChooseSlotContent() {
           setError(
             requestError instanceof Error
               ? requestError.message
-              : "تعذّر تحميل المواعيد",
+              : t("Unable to load available times"),
           );
         }
       } finally {
@@ -116,47 +117,47 @@ function ChooseSlotContent() {
       <section className="flow-page">
         <FlowSteps current={2} />
         <div className="flow-heading">
-          <p className="section-kicker">الخطوة الثانية / الموعد</p>
-          <h1>اختر وقتًا<br /><span>يناسبك</span></h1>
-          <p>حدد موعدًا واحدًا للمتابعة، وستراجع تفاصيل الحجز قبل تثبيته</p>
+          <p className="section-kicker">{t("Step 2")} / {t("Time")}</p>
+          <h1>{t("Choose a time")}<br /><span>{t("that works for you")}</span></h1>
+          <p>{t("Select one available time. You can review the booking before confirming it.")}</p>
         </div>
 
         {!serviceId ? (
           <div className="flow-card state-panel">
-            اختر خدمة أولًا لعرض المواعيد المتاحة
-            <Link className="button button-yellow" href="/">عرض الخدمات</Link>
+            {t("Choose a service first to see available times.")}
+            <Link className="button button-yellow" href="/">{t("Browse services")}</Link>
           </div>
         ) : (
           <section className="flow-card">
             {loading ? (
-              <div className="slot-state" role="status">نبحث عن أوقات مناسبة…</div>
+              <div className="slot-state" role="status">{t("Finding available times…")}</div>
             ) : error ? (
               <p className="form-error" role="alert">{error}</p>
             ) : !service ? (
-              <p className="form-error" role="alert">الخدمة المطلوبة غير متاحة</p>
+              <p className="form-error" role="alert">{t("The requested service is unavailable.")}</p>
             ) : (
               <>
                 <div className="selection-summary service-summary">
                   <div>
-                    <span className="booking-label">الخدمة المختارة</span>
-                    <h2>{service.name}</h2>
-                    <p>{service.durationMinutes} دقيقة</p>
+                    <span className="booking-label">{t("Selected service")}</span>
+                    <h2>{t(service.slug)}</h2>
+                    <p>{service.durationMinutes} {t("minutes")}</p>
                   </div>
                   <strong>{formatPrice(service.price, service.currency)}</strong>
                 </div>
                 <div className="calendar-heading">
-                  <span>اختر اليوم</span>
-                  <span className="availability-dot">● متاح</span>
+                  <span>{t("Choose a day")}</span>
+                  <span className="availability-dot">● {t("Available")}</span>
                 </div>
                 {slots.length === 0 ? (
                   <div className="slot-state">
-                    لا توجد مواعيد متاحة لهذه الخدمة حاليًا
+                    {t("There are no available times for this service right now.")}
                   </div>
                 ) : (
                   <>
                     <div className="date-picker">
                       <button
-                        aria-label="الأيام السابقة"
+                        aria-label={t("Previous days")}
                         className="date-page-button"
                         disabled={dateOffset === 0}
                         onClick={() => changeDatePage(-1)}
@@ -165,7 +166,7 @@ function ChooseSlotContent() {
                         ›
                       </button>
                       <ul
-                        aria-label="الأيام المتاحة"
+                        aria-label={t("Available days")}
                         className="date-options"
                       >
                         {visibleDateKeys.map((dayKey) => {
@@ -199,7 +200,7 @@ function ChooseSlotContent() {
                         })}
                       </ul>
                       <button
-                        aria-label="الأيام التالية"
+                        aria-label={t("Next days")}
                         className="date-page-button"
                         disabled={dateOffset + DATES_PER_PAGE >= dateKeys.length}
                         onClick={() => changeDatePage(1)}
@@ -208,7 +209,7 @@ function ChooseSlotContent() {
                         ‹
                       </button>
                     </div>
-                    <p className="slot-heading time-choice-heading">اختر الوقت المناسب</p>
+                    <p className="slot-heading time-choice-heading">{t("Choose a suitable time")}</p>
                     {slotsForSelectedDate[0] && (
                       <p className="selected-date-label">
                         {formatSlotDay(slotsForSelectedDate[0].startsAt)}
@@ -235,14 +236,14 @@ function ChooseSlotContent() {
                 )}
                 {error && <p className="form-error" role="alert">{error}</p>}
                 <div className="flow-actions">
-                  <Link className="text-link" href="/">تغيير الخدمة</Link>
+                  <Link className="text-link" href="/">{t("Change service")}</Link>
                   <button
                     className="button button-yellow"
                     disabled={!selectedSlotId}
                     onClick={continueToConfirmation}
                     type="button"
                   >
-                    متابعة تفاصيل الحجز <span aria-hidden="true">↗</span>
+                    {t("Continue to booking details")} <span aria-hidden="true">↗</span>
                   </button>
                 </div>
               </>
@@ -250,7 +251,7 @@ function ChooseSlotContent() {
           </section>
         )}
         <p className="demo-disclaimer">
-          لن يتم إنشاء الحجز إلا بعد مراجعة بيانات التواصل في الخطوة التالية
+          {t("Your booking will only be created after you review your contact details in the next step.")}
         </p>
       </section>
     </main>
@@ -259,7 +260,7 @@ function ChooseSlotContent() {
 
 export default function ChooseSlotPage() {
   return (
-    <Suspense fallback={<main className="flow-page"><p>جارٍ تحميل المواعيد…</p></main>}>
+    <Suspense fallback={<main className="flow-page"><p>{t("Loading available times…")}</p></main>}>
       <ChooseSlotContent />
     </Suspense>
   );

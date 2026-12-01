@@ -10,7 +10,7 @@ function requiredEnvironmentValue(name: string): string {
   const value = process.env[name]?.trim();
   if (!value) {
     throw new PaymentConfigurationError(
-      `إعداد ${name} مطلوب لتفعيل مزود الدفع`,
+      "The payment provider configuration is incomplete.",
     );
   }
 
@@ -70,7 +70,7 @@ export function createPaymentProvider(
     case PaymentProvider.STRIPE:
       if (!isStripeSandboxConfigured()) {
         throw new PaymentConfigurationError(
-          "اضبط مفاتيح Stripe الاختبارية وWebhook لتفعيل Sandbox",
+          "Configure Stripe test keys and a webhook secret to enable Sandbox.",
         );
       }
       return new StripePaymentGateway({
@@ -81,7 +81,7 @@ export function createPaymentProvider(
     case PaymentProvider.PAYPAL:
       if (!isPayPalSandboxConfigured()) {
         throw new PaymentConfigurationError(
-          "اضبط بيانات PayPal Sandbox ومعرّف Webhook لتفعيله",
+          "Configure PayPal Sandbox credentials and a webhook ID to enable it.",
         );
       }
       return new PayPalPaymentGateway({

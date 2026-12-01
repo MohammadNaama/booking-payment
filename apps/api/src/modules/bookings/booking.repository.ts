@@ -126,7 +126,7 @@ export class BookingRepository {
 
     if (result.count === 0) {
       throw new NotFoundError(
-        "لم يتم العثور على حجز قابل للإلغاء بهذه البيانات",
+        "No cancellable booking was found for the provided details.",
       );
     }
 

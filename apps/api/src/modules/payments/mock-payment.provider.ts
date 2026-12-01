@@ -24,11 +24,11 @@ const outcomeStatuses: Record<
 };
 
 const outcomeMessages: Record<MockPaymentOutcome, string> = {
-  SUCCESS: "نجحت عملية الدفع التجريبية",
-  FAILURE: "فشلت عملية الدفع التجريبية",
-  REFUSED: "رفضت بوابة الدفع التجريبية العملية",
-  DELAYED: "الدفع قيد المعالجة. انتظر حدث تأكيد البوابة",
-  TIMEOUT: "انتهت مهلة الدفع التجريبي",
+  SUCCESS: "The test payment succeeded.",
+  FAILURE: "The test payment failed.",
+  REFUSED: "The test payment provider refused the payment.",
+  DELAYED: "The payment is processing. Wait for the provider confirmation event.",
+  TIMEOUT: "The test payment timed out.",
 };
 
 export class MockPaymentGateway implements PaymentProvider {
@@ -58,7 +58,7 @@ export class MockPaymentGateway implements PaymentProvider {
       providerReference: event.providerReference,
       eventId: event.eventId,
       status: event.status,
-      message: `تم استلام حدث الدفع التجريبي: ${event.status}`,
+      message: "A test payment event was received.",
     };
   }
 }

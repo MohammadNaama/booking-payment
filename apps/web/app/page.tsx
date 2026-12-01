@@ -9,6 +9,7 @@ import {
   requestApi,
   type Service,
 } from "./_lib/quickbook";
+import { t } from "@quickbook/translations";
 
 export default function Home() {
   const [services, setServices] = useState<Service[]>([]);
@@ -29,7 +30,7 @@ export default function Home() {
         setError(
           requestError instanceof Error
             ? requestError.message
-            : "تعذّر تحميل الخدمات",
+            : t("Unable to load services"),
         );
       })
       .finally(() => {
@@ -48,29 +49,29 @@ export default function Home() {
       <section className="hero">
         <div className="hero-copy">
           <div className="eyebrow">
-            <span className="eyebrow-dot" /> استشارات تقنية، على وقتك
+            <span className="eyebrow-dot" /> {t("Technical consultations, on your own schedule")}
           </div>
           <h1>
-            لا تؤجل
+            {t("Do not delay")}
             <br />
-            <span>الخطوة</span> القادمة
+            <span>{t("step")}</span> {t("the next")}
           </h1>
           <p className="hero-description">
-            فكرة تحتاج رأيًا؟ منتج يحتاج وضوحًا؟
+            {t("An idea that needs perspective? A product that needs clarity?")}
             <br />
-            احجز جلسة مركّزة مع خبير تقني، وابدأ من هنا
+            {t("Book a focused session with a technology expert and start here.")}
           </p>
           <div className="hero-actions">
             <a className="button button-yellow" href="#services">
-              استكشف الخدمات <span aria-hidden="true">↗</span>
+              {t("Explore services")} <span aria-hidden="true">↗</span>
             </a>
             <a className="text-link" href="#how-it-works">
-              كيف يعمل الحجز <span>↓</span>
+              {t("How booking works")} <span>↓</span>
             </a>
           </div>
           <div className="hero-proof">
             <span className="proof-star">✳</span>
-            <span>بسيطة، واضحة، ومصممة حولك</span>
+            <span>{t("Simple, clear, and designed around you")}</span>
           </div>
         </div>
         <div className="hero-art" aria-hidden="true">
@@ -78,47 +79,47 @@ export default function Home() {
           <div className="art-orbit orbit-inner" />
           <div className="art-core">
             <span className="core-cross">+</span>
-            <span className="core-label">YOUR NEXT<br />GOOD IDEA</span>
+            <span className="core-label">{t("Your next good idea")}</span>
             <span className="core-arrow">↗</span>
           </div>
           <span className="art-index">QB / 01</span>
-          <span className="art-caption">THOUGHTFUL<br />TECH SESSIONS</span>
+          <span className="art-caption">{t("Thoughtful technology sessions")}</span>
           <span className="art-star art-star-one">✳</span>
           <span className="art-star art-star-two">✳</span>
         </div>
         <div className="hero-bottom">
-          <span>محادثة واحدة قد تغيّر المسار</span>
-          <a href="#services"><span className="scroll-line" /> مرّر للاستكشاف</a>
+          <span>{t("One conversation can change your direction")}</span>
+          <a href="#services"><span className="scroll-line" /> {t("Scroll to explore")}</a>
           <span className="hero-count">01 <i>/</i> 03</span>
         </div>
       </section>
 
-      <section className="promise-strip" aria-label="مزايا الحجز">
-        <span><b>01</b> وقتك محفوظ</span>
-        <span><b>02</b> سعر واضح قبل الحجز</span>
-        <span><b>03</b> تجربة تعليمية بلا دفع حقيقي</span>
+      <section className="promise-strip" aria-label={t("Booking benefits")}>
+        <span><b>01</b> {t("Your time is reserved")}</span>
+        <span><b>02</b> {t("Clear pricing before booking")}</span>
+        <span><b>03</b> {t("An educational experience with no real payments")}</span>
       </section>
 
       <section className="services-section" id="services">
         <div className="section-heading">
           <div>
-            <p className="section-kicker">01 / اختر نوع الجلسة</p>
-            <h2>كل فكرة لها<br /><span>بداية مناسبة</span></h2>
+            <p className="section-kicker">01 / {t("Choose a session type")}</p>
+            <h2>{t("Every idea has")}<br /><span>{t("a fitting beginning")}</span></h2>
           </div>
           <p className="section-aside">
-            نبدأ بسؤال واضح، وننهي بخطوة عملية
+            {t("We start with a clear question and finish with a practical next step.")}
             <br />
-            اختر موضوعك، ثم دعنا نرتّب الوقت
+            {t("Choose your topic, then let us find a time.")}
           </p>
         </div>
 
         {loading ? (
-          <div className="state-panel" role="status">نحمّل الجلسات المتاحة…</div>
+          <div className="state-panel" role="status">{t("Loading available sessions…")}</div>
         ) : error ? (
           <div className="state-panel form-error" role="alert">{error}</div>
         ) : services.length === 0 ? (
           <div className="state-panel">
-            لا توجد خدمات متاحة الآن. شغّل بيانات QuickBook التعليمية ثم أعد المحاولة
+            {t("No services are available right now. Seed the QuickBook demo data and try again.")}
           </div>
         ) : (
           <div className="service-grid">
@@ -134,12 +135,12 @@ export default function Home() {
                   </span>
                   <span className="service-arrow">↗</span>
                 </span>
-                <span className="service-name">{service.name}</span>
+                <span className="service-name">{t(service.slug)}</span>
                 <span className="service-description">
-                  {service.description}
+                  {t(`${service.slug}.description`)}
                 </span>
                 <span className="service-card-bottom">
-                  <span>{service.durationMinutes} دقيقة</span>
+                  <span>{service.durationMinutes} {t("minutes")}</span>
                   <strong>{formatPrice(service.price, service.currency)}</strong>
                 </span>
               </Link>
@@ -150,18 +151,18 @@ export default function Home() {
 
       <section className="journey-section" id="how-it-works">
         <div>
-          <p className="section-kicker">02 / خطوات واضحة</p>
-          <h2>من الاختيار<br /><span>إلى التأكيد</span></h2>
+          <p className="section-kicker">02 / {t("Clear steps")}</p>
+          <h2>{t("From selection")}<br /><span>{t("to confirmation")}</span></h2>
         </div>
         <ol className="journey-list">
-          <li><span>01</span><p><strong>اختر خدمة وموعدًا</strong>اعرف السعر والوقت قبل المتابعة</p></li>
-          <li><span>02</span><p><strong>راجع تفاصيل الحجز</strong>لن نطلب منك معلومات بطاقة هنا</p></li>
-          <li><span>03</span><p><strong>جرّب الدفع الافتراضي</strong>Mock محلي أو بيئة Sandbox فقط</p></li>
+          <li><span>01</span><p><strong>{t("Choose a service and time")}</strong>{t("See the price and duration before continuing.")}</p></li>
+          <li><span>02</span><p><strong>{t("Review your booking")}</strong>{t("We will not ask for card details here.")}</p></li>
+          <li><span>03</span><p><strong>{t("Try a virtual payment")}</strong>{t("Local mock or Sandbox environment only.")}</p></li>
         </ol>
       </section>
 
       <footer className="site-footer">
-        <Link className="brand" href="/" aria-label="QuickBook الصفحة الرئيسية">
+        <Link className="brand" href="/" aria-label={t("QuickBook home page")}>
           <Image
             src="/icon.png"
             alt="QuickBook"
@@ -171,11 +172,11 @@ export default function Home() {
           />
           <span className="brand-copy">
             <strong>QUICKBOOK</strong>
-            <small>جلسة. فكرة. خطوة</small>
+            <small>{t("A session. An idea. A step")}</small>
           </span>
         </Link>
-        <span>تعلّم الحجز خطوة بخطوة — لا مدفوعات حقيقية</span>
-        <a href="#services">استكشف الخدمات <span>↗</span></a>
+        <span>{t("Learn booking step by step — no real payments")}</span>
+        <a href="#services">{t("Explore services")} <span>↗</span></a>
       </footer>
     </main>
   );

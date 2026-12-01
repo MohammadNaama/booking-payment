@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { FlowSteps } from "../_components/flow-steps";
 import { SiteHeader } from "../_components/site-header";
+import { t } from "@quickbook/translations";
 import {
   bookingStatusLabel,
   formatPrice,
@@ -71,7 +72,7 @@ function PaymentContent() {
           setError(
             requestError instanceof Error
               ? requestError.message
-              : "تعذّر تحميل تفاصيل الدفع",
+              : t("Could not load payment details."),
           );
         }
       } finally {
@@ -118,7 +119,7 @@ function PaymentContent() {
       setError(
         requestError instanceof Error
           ? requestError.message
-          : "تعذّر بدء عملية الدفع",
+          : t("Could not start the payment."),
       );
     } finally {
       setStarting(false);
@@ -134,29 +135,29 @@ function PaymentContent() {
       <section className="flow-page">
         <FlowSteps current={4} />
         <div className="flow-heading">
-          <p className="section-kicker">الخطوة الرابعة / الدفع</p>
-          <h1>دفع اختباري<br /><span>بلا معاملات حقيقية</span></h1>
-          <p>اختر بوابة الدفع التجريبية، وسنؤكد النتيجة من الخادم بعد إتمام العملية</p>
+          <p className="section-kicker">{t("Step 4")} / {t("Payment")}</p>
+          <h1>{t("Test payment")}<br /><span>{t("No real transactions")}</span></h1>
+          <p>{t("Choose a test payment provider. The server will confirm the result after the payment is completed.")}</p>
         </div>
 
         {loading ? (
-          <div className="flow-card slot-state" role="status">نحمّل ملخص الحجز…</div>
+          <div className="flow-card slot-state" role="status">{t("Loading booking summary…")}</div>
         ) : !bookingCode ? (
           <div className="flow-card state-panel">
-            افتح صفحة تفاصيل الحجز للمتابعة إلى الدفع
-            <Link className="button button-yellow" href="/">عرض الخدمات</Link>
+            {t("Open your booking details to continue to payment.")}
+            <Link className="button button-yellow" href="/">{t("Browse services")}</Link>
           </div>
         ) : error && !booking ? (
           <div className="flow-card state-panel">
             <p className="form-error" role="alert">{error}</p>
-            <Link className="button button-yellow" href="/">العودة للخدمات</Link>
+            <Link className="button button-yellow" href="/">{t("Back to services")}</Link>
           </div>
         ) : booking ? (
           <section className="flow-card payment-page-card">
             <div className="selection-summary service-summary">
               <div>
-                <span className="booking-label">الحجز {bookingStatusLabel(booking.status)}</span>
-                <h2>{booking.service.name}</h2>
+                <span className="booking-label">{t("Booking")} {bookingStatusLabel(booking.status)}</span>
+                <h2>{t(booking.service.slug)}</h2>
                 <p>{formatSlot(booking.slot.startsAt)}</p>
                 <p className="booking-code">{booking.bookingCode}</p>
               </div>
@@ -166,12 +167,12 @@ function PaymentContent() {
             {booking.status !== "PENDING_PAYMENT" ? (
               <div className="payment-status">
                 <strong>{bookingStatusLabel(booking.status)}</strong>
-                <span>لا يمكن بدء دفع جديد لهذا الحجز</span>
+                <span>{t("A new payment cannot be started for this booking.")}</span>
                 <Link
                   className="button button-yellow"
                   href={`/booking/${encodeURIComponent(booking.bookingCode)}`}
                 >
-                  العودة لتفاصيل الحجز
+                  {t("Back to booking details")}
                 </Link>
               </div>
             ) : paymentInProgress && payment ? (
@@ -179,20 +180,20 @@ function PaymentContent() {
                 <strong>{paymentStatusLabel(payment.status)}</strong>
                 <span>{providerLabel(payment.provider)}</span>
                 <p className="pending-note">
-                  توجد محاولة قيد المعالجة؛ ننتظر تأكيد الخادم قبل بدء محاولة أخرى
+                  {t("A payment attempt is processing. Wait for server confirmation before starting another attempt.")}
                 </p>
                 <Link
                   className="button button-yellow"
                   href={`/payment-result?paymentId=${encodeURIComponent(payment.id)}`}
                 >
-                  متابعة نتيجة الدفع
+                  {t("View payment result")}
                 </Link>
               </div>
             ) : (
               <>
                 <div className="payment-controls">
                   <label>
-                    طريقة الاختبار
+                    {t("Test payment method")}
                     <select
                       onChange={(event) => {
                         setSelectedProvider(
@@ -211,7 +212,7 @@ function PaymentContent() {
                   </label>
                   {selectedProvider === "MOCK" && (
                     <label>
-                      نتيجة المحاكاة المحلية
+                      {t("Local simulation outcome")}
                       <select
                         onChange={(event) => {
                           setMockOutcome(event.target.value as MockPaymentOutcome)
@@ -219,18 +220,18 @@ function PaymentContent() {
                         }}
                         value={mockOutcome}
                       >
-                        <option value="SUCCESS">نجاح</option>
-                        <option value="FAILURE">فشل</option>
-                        <option value="REFUSED">رفض</option>
-                        <option value="DELAYED">معالجة متأخرة</option>
-                        <option value="TIMEOUT">انتهاء المهلة</option>
+                        <option value="SUCCESS">{t("Success")}</option>
+                        <option value="FAILURE">{t("Failure")}</option>
+                        <option value="REFUSED">{t("Declined")}</option>
+                        <option value="DELAYED">{t("Delayed processing")}</option>
+                        <option value="TIMEOUT">{t("Timed out")}</option>
                       </select>
                     </label>
                   )}
                 </div>
                 {payment && (
                   <p className="pending-note">
-                    آخر محاولة: {providerLabel(payment.provider)} —{" "}
+                    {t("Last attempt")}: {providerLabel(payment.provider)} —{" "}
                     {paymentStatusLabel(payment.status)}
                   </p>
                 )}
@@ -240,7 +241,7 @@ function PaymentContent() {
                     className="text-link"
                     href={`/booking/${encodeURIComponent(booking.bookingCode)}`}
                   >
-                    العودة لتفاصيل الحجز
+                    {t("Back to booking details")}
                   </Link>
                   <button
                     className="button button-yellow"
@@ -250,18 +251,18 @@ function PaymentContent() {
                   >
                     {starting
                       ? selectedProvider === "STRIPE"
-                        ? "جارٍ فتح Stripe Sandbox…"
-                        : "جارٍ بدء الدفع التجريبي…"
+                        ? t("Opening Stripe Sandbox…")
+                        : t("Starting test payment…")
                       : selectedProvider === "STRIPE"
-                        ? "المتابعة إلى Stripe Sandbox"
-                        : "بدء الدفع التجريبي"}
+                        ? t("Continue to Stripe Sandbox")
+                        : t("Start test payment")}
                     <span aria-hidden="true">↗</span>
                   </button>
                 </div>
                 <p className="demo-disclaimer">
                   {selectedProvider === "STRIPE"
-                    ? "ستنتقل إلى صفحة Stripe Sandbox الآمنة؛ استخدم بيانات البطاقة الاختبارية فقط"
-                    : "لا تدخل بيانات بطاقة حقيقية؛ تُستخدم بيئات اختبار فقط"}
+                    ? t("You will continue to the secure Stripe Sandbox page. Use test card details only.")
+                    : t("Do not enter real card details. Test environments only.")}
                 </p>
               </>
             )}
@@ -274,7 +275,7 @@ function PaymentContent() {
 
 export default function PaymentPage() {
   return (
-    <Suspense fallback={<main className="flow-page"><p>جارٍ تحميل الدفع…</p></main>}>
+    <Suspense fallback={<main className="flow-page"><p>{t("Loading payment…")}</p></main>}>
       <PaymentContent />
     </Suspense>
   );

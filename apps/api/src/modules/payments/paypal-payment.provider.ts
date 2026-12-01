@@ -33,22 +33,18 @@ function isRecord(value: unknown): value is JsonRecord {
 
 function requiredString(
   value: unknown,
-  fieldName: string,
+  _fieldName: string,
 ): string {
   if (typeof value !== "string" || value.length === 0) {
-    throw new PaymentProviderError(
-      `استجابة PayPal لا تحتوي على ${fieldName}`,
-    );
+    throw new PaymentProviderError("The PayPal response is missing a required value.");
   }
 
   return value;
 }
 
-function asRecord(value: unknown, fieldName: string): JsonRecord {
+function asRecord(value: unknown, _fieldName: string): JsonRecord {
   if (!isRecord(value)) {
-    throw new PaymentProviderError(
-      `صيغة استجابة PayPal غير صالحة: ${fieldName}`,
-    );
+    throw new PaymentProviderError("The PayPal response has an invalid format.");
   }
 
   return value;
@@ -72,7 +68,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
   ) {
     if (process.env.PAYMENT_MODE !== "test") {
       throw new PaymentConfigurationError(
-        "PayPal متاح فقط في بيئة Sandbox",
+        "PayPal is only available in the Sandbox environment.",
       );
     }
   }
@@ -105,7 +101,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
       }),
     });
 
-    const orderId = requiredString(order.id, "معرّف الطلب");
+    const orderId = requiredString(order.id, "order ID");
     const links = Array.isArray(order.links) ? order.links : [];
     const approvalLink = links.find(
       (item) =>
@@ -113,12 +109,12 @@ export class PayPalPaymentGateway implements PaymentProvider {
         (item.rel === "approve" || item.rel === "payer-action"),
     );
     const checkoutUrl = isRecord(approvalLink)
-      ? requiredString(approvalLink.href, "رابط الموافقة")
+      ? requiredString(approvalLink.href, "approval link")
       : null;
 
     if (!checkoutUrl) {
       throw new PaymentProviderError(
-        "لم يُرجع PayPal رابط موافقة Sandbox",
+        "PayPal did not return a Sandbox approval link.",
       );
     }
 
@@ -128,7 +124,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
       eventId: `paypal_order_${orderId}`,
       status: PaymentStatus.PROCESSING,
       checkoutUrl,
-      message: "تم إنشاء طلب PayPal Sandbox. بانتظار موافقة الحساب التجريبي",
+      message: "The PayPal Sandbox order was created. Waiting for test account approval.",
     };
   }
 
@@ -146,7 +142,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
       },
     );
 
-    const orderId = requiredString(order.id, "معرّف الطلب");
+    const orderId = requiredString(order.id, "order ID");
     if (order.status === "COMPLETED") {
       const capture = firstCapture(order);
       return {
@@ -159,7 +155,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
           capture?.status === "PENDING"
             ? PaymentStatus.PROCESSING
             : PaymentStatus.SUCCEEDED,
-        message: "أكد PayPal نتيجة التقاط الدفع من الخادم",
+        message: "PayPal confirmed the server-side payment capture.",
       };
     }
 
@@ -168,7 +164,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
       providerReference: orderId,
       eventId: `paypal_capture_${orderId}`,
       status: PaymentStatus.PROCESSING,
-      message: "لا يزال PayPal يعالج عملية الالتقاط",
+      message: "PayPal is still processing the capture.",
     };
   }
 
@@ -177,8 +173,8 @@ export class PayPalPaymentGateway implements PaymentProvider {
     context: ProviderWebhookContext,
   ): Promise<ProviderPaymentEvent | null> {
     const event = asRecord(payload, "webhook_event");
-    const eventId = requiredString(event.id, "معرّف الحدث");
-    const eventType = requiredString(event.event_type, "نوع الحدث");
+    const eventId = requiredString(event.id, "event ID");
+    const eventType = requiredString(event.event_type, "event type");
 
     await this.verifyWebhookSignature(event, context);
 
@@ -190,19 +186,19 @@ export class PayPalPaymentGateway implements PaymentProvider {
       case "CHECKOUT.ORDER.APPROVED":
       case "PAYMENT.CAPTURE.PENDING":
         status = PaymentStatus.PROCESSING;
-        message = "أكد PayPal أن الدفع لا يزال قيد المعالجة";
+        message = "PayPal confirmed that the payment is still processing.";
         break;
       case "PAYMENT.CAPTURE.COMPLETED":
         status = PaymentStatus.SUCCEEDED;
-        message = "أكد PayPal اكتمال عملية الالتقاط";
+        message = "PayPal confirmed that the capture completed.";
         break;
       case "PAYMENT.CAPTURE.DENIED":
         status = PaymentStatus.FAILED;
-        message = "أكد PayPal رفض عملية الالتقاط";
+        message = "PayPal confirmed that the capture was denied.";
         break;
       case "CHECKOUT.ORDER.DECLINED":
         status = PaymentStatus.REFUSED;
-        message = "رفض PayPal طلب الدفع";
+        message = "PayPal denied the payment request.";
         break;
       default:
         return null;
@@ -220,7 +216,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
 
     return {
       provider: this.name,
-      providerReference: requiredString(providerReference, "معرّف الطلب"),
+      providerReference: requiredString(providerReference, "order ID"),
       eventId,
       status,
       message,
@@ -246,7 +242,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
       !authAlgorithm
     ) {
       throw new PaymentWebhookVerificationError(
-        "ترويسات توقيع PayPal غير مكتملة",
+        "The PayPal signature headers are incomplete.",
       );
     }
 
@@ -268,7 +264,7 @@ export class PayPalPaymentGateway implements PaymentProvider {
 
     if (verification.verification_status !== "SUCCESS") {
       throw new PaymentWebhookVerificationError(
-        "توقيع PayPal Webhook غير صالح",
+        "The PayPal webhook signature is invalid.",
       );
     }
   }
@@ -290,17 +286,17 @@ export class PayPalPaymentGateway implements PaymentProvider {
         signal: AbortSignal.timeout(10_000),
       });
     } catch {
-      throw new PaymentProviderError("تعذّر الاتصال بخدمة PayPal Sandbox");
+      throw new PaymentProviderError("Could not connect to PayPal Sandbox.");
     }
 
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok) {
       throw new PaymentProviderError(
-        "رفض PayPal Sandbox طلب الدفع",
+        "PayPal Sandbox rejected the payment request.",
       );
     }
 
-    return asRecord(payload, "استجابة API");
+    return asRecord(payload, "API response");
   }
 
   private async getAccessToken(): Promise<string> {
@@ -319,18 +315,18 @@ export class PayPalPaymentGateway implements PaymentProvider {
       });
     } catch {
       throw new PaymentProviderError(
-        "تعذّر الاتصال بخدمة PayPal Sandbox",
+        "Could not connect to PayPal Sandbox.",
       );
     }
 
     const payload: unknown = await response.json().catch(() => null);
     if (!response.ok || !isRecord(payload)) {
       throw new PaymentProviderError(
-        "تعذّر الحصول على رمز PayPal Sandbox",
+        "Could not obtain a PayPal Sandbox access token.",
       );
     }
 
-    return requiredString(payload.access_token, "رمز الوصول");
+    return requiredString(payload.access_token, "access token");
   }
 }
 
