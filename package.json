@@ -11,8 +11,10 @@
     "dev": "concurrently -k -n WEB,API -c blue,green \"npm run dev --workspace=@quickbook/web\" \"npm run dev --workspace=@quickbook/api\"",
     "dev:web": "npm run dev --workspace=@quickbook/web",
     "dev:api": "npm run dev --workspace=@quickbook/api",
-    "db:seed": "prisma db seed",
-    "build": "npm run build --workspace=@quickbook/web && npm run build --workspace=@quickbook/api"
+    "build": "npm run build --workspace=@quickbook/web && npm run build --workspace=@quickbook/api",
+    "db:generate": "prisma generate --config=prisma7.config.ts",
+    "db:deploy": "prisma migrate deploy --config=prisma7.config.ts",
+    "db:seed": "prisma db seed --config=prisma7.config.ts"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
