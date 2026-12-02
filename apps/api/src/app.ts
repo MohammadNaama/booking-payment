@@ -25,3 +25,4 @@ app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/payments", paymentsRouter);
 
 app.use(httpErrorHandler);
+export default app;
