@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BookingModal } from "./_components/booking-modal";
 import { SiteHeader } from "./_components/site-header";
 import {
   formatPrice,
@@ -15,6 +16,10 @@ export default function Home() {
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [bookingService, setBookingService] = useState<Service | null>(null);
+  const [initialSlotId, setInitialSlotId] = useState<string | undefined>();
+  const serviceTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const deepLinkHandledRef = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,6 +46,32 @@ export default function Home() {
 
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!services.length || deepLinkHandledRef.current) {
+      return;
+    }
+
+    const url = new URL(window.location.href);
+    const serviceId = url.searchParams.get("serviceId");
+    if (!serviceId) {
+      return;
+    }
+
+    deepLinkHandledRef.current = true;
+    const service = services.find((item) => item.id === serviceId);
+    if (service) {
+      setBookingService(service);
+      setInitialSlotId(url.searchParams.get("slotId") ?? undefined);
+    }
+    window.history.replaceState(null, "", url.pathname);
+  }, [services]);
+
+  function closeBookingModal() {
+    setBookingService(null);
+    setInitialSlotId(undefined);
+    window.requestAnimationFrame(() => serviceTriggerRef.current?.focus());
+  }
 
   return (
     <main>
@@ -124,10 +155,15 @@ export default function Home() {
         ) : (
           <div className="service-grid">
             {services.map((service, index) => (
-              <Link
+              <button
                 className="service-card"
-                href={`/booking/new?serviceId=${encodeURIComponent(service.id)}`}
+                onClick={(event) => {
+                  serviceTriggerRef.current = event.currentTarget;
+                  setInitialSlotId(undefined);
+                  setBookingService(service);
+                }}
                 key={service.id}
+                type="button"
               >
                 <span className="service-card-top">
                   <span className="service-number">
@@ -143,7 +179,7 @@ export default function Home() {
                   <span>{service.durationMinutes} {t("minutes")}</span>
                   <strong>{formatPrice(service.price, service.currency)}</strong>
                 </span>
-              </Link>
+              </button>
             ))}
           </div>
         )}
@@ -178,6 +214,17 @@ export default function Home() {
         <span>{t("Learn booking step by step — no real payments")}</span>
         <a href="#services">{t("Explore services")} <span>↗</span></a>
       </footer>
+      {bookingService && (
+        <BookingModal
+          initialSlotId={initialSlotId}
+          onBookingCreated={() => {
+            setBookingService(null);
+            setInitialSlotId(undefined);
+          }}
+          onClose={closeBookingModal}
+          service={bookingService}
+        />
+      )}
     </main>
   );
 }

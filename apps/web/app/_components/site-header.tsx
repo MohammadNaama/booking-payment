@@ -19,7 +19,6 @@ export function SiteHeader() {
         </span>
       </Link>
       <nav className="desktop-nav" aria-label={t("Main navigation")}>
-        <Link href="/">{t("Services")}</Link>
         <Link href="/#services" className="nav-cta">
           {t("Book a session")} <span>↗</span>
         </Link>
