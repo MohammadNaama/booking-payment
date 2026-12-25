@@ -20,6 +20,17 @@ export type Service = {
   currency: string;
 };
 
+export function serviceName(slug: string, name: string): string {
+  const translated = t(slug);
+  return translated === slug ? name : translated;
+}
+
+export function serviceDescription(slug: string, description: string): string {
+  const key = `${slug}.description`;
+  const translated = t(key);
+  return translated === key ? description : translated;
+}
+
 export type AvailabilitySlot = {
   id: string;
   startsAt: string;

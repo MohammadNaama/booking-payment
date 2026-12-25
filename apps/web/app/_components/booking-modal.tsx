@@ -17,6 +17,7 @@ import {
   getSlotDayParts,
   getServiceSlots,
   requestApi,
+  serviceName,
   slotDayKey,
   type AvailabilitySlot,
   type Booking,
@@ -256,7 +257,7 @@ export function BookingModal({
         <div className="booking-modal-header">
           <div className="booking-modal-brand">
             <span>{t("QuickBook booking")}</span>
-            <strong>{t(service.slug)}</strong>
+            <strong>{serviceName(service.slug, service.name)}</strong>
           </div>
           <button
             aria-label={t("Close booking dialog")}
@@ -288,7 +289,7 @@ export function BookingModal({
               <div className="selection-summary service-summary booking-modal-summary">
                 <div>
                   <span className="booking-label">{t("Selected service")}</span>
-                  <h3>{t(service.slug)}</h3>
+                  <h3>{serviceName(service.slug, service.name)}</h3>
                   <p>{service.durationMinutes} {t("minutes")}</p>
                 </div>
                 <strong>{formatPrice(service.price, service.currency)}</strong>
@@ -428,7 +429,7 @@ export function BookingModal({
                   <div className="selection-summary service-summary booking-modal-summary">
                     <div>
                       <span className="booking-label">{t("Booking summary")}</span>
-                      <h3>{t(service.slug)}</h3>
+                      <h3>{serviceName(service.slug, service.name)}</h3>
                       <p>{formatSlot(selectedSlot.startsAt)}</p>
                       <p>{service.durationMinutes} {t("minutes")}</p>
                     </div>

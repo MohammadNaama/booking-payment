@@ -11,7 +11,7 @@ const config: PayPalPaymentConfig = {
   clientId: "sandbox-client",
   clientSecret: "sandbox-secret",
   webhookId: "sandbox-webhook",
-  webUrl: "http://localhost:3000",
+  webUrl: "http://localhost:3001",
 };
 
 function jsonResponse(payload: unknown, status = 200) {

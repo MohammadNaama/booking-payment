@@ -17,6 +17,7 @@ import {
   paymentStatusLabel,
   providerLabel,
   requestApi,
+  serviceName,
   type Booking,
   type Payment,
 } from "../../_lib/quickbook";
@@ -153,7 +154,7 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
             </div>
 
             <dl className="booking-detail-list">
-              <div><dt>{t("Service")}</dt><dd>{t(booking.service.slug)}</dd></div>
+              <div><dt>{t("Service")}</dt><dd>{serviceName(booking.service.slug, booking.service.name)}</dd></div>
               <div><dt>{t("Time")}</dt><dd>{formatSlot(booking.slot.startsAt)}</dd></div>
               <div><dt>{t("Session duration")}</dt><dd>{booking.service.durationMinutes} {t("minutes")}</dd></div>
               <div><dt>{t("Price")}</dt><dd>{formatPrice(booking.amount, booking.currency)}</dd></div>

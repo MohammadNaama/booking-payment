@@ -13,6 +13,7 @@ import {
   paymentStatusLabel,
   providerLabel,
   requestApi,
+  serviceName,
   type Booking,
   type Payment,
   type PaymentProviderName,
@@ -157,7 +158,7 @@ function PaymentContent() {
             <div className="selection-summary service-summary">
               <div>
                 <span className="booking-label">{t("Booking")} {bookingStatusLabel(booking.status)}</span>
-                <h2>{t(booking.service.slug)}</h2>
+                <h2>{serviceName(booking.service.slug, booking.service.name)}</h2>
                 <p>{formatSlot(booking.slot.startsAt)}</p>
                 <p className="booking-code">{booking.bookingCode}</p>
               </div>

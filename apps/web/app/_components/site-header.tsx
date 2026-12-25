@@ -4,7 +4,7 @@ import { t } from "@quickbook/translations";
 
 export function SiteHeader() {
   return (
-    <header className="site-header">
+    <header className="site-header sticky top-0 z-50 bg-[#0A0A0A]">
       <Link className="brand" href="/" aria-label={t("QuickBook home page")}>
         <Image
           src="/icon.png"
@@ -22,10 +22,10 @@ export function SiteHeader() {
         <Link href="/#services" className="nav-cta">
           {t("Book a session")} <span>↗</span>
         </Link>
+        <Link href="/admin" className="nav-cta">
+          {t("Admin")} <span>?</span>
+        </Link>
       </nav>
-      <Link className="mobile-book-link" href="/" aria-label={t("Browse services")}>
-        ↗
-      </Link>
     </header>
   );
 }

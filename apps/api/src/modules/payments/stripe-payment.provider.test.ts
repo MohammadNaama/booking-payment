@@ -12,7 +12,7 @@ function createGateway() {
   return new StripePaymentGateway({
     secretKey: "sk_test_unit_test_key",
     webhookSecret,
-    webUrl: "http://localhost:3000",
+    webUrl: "http://localhost:3001",
   });
 }
 

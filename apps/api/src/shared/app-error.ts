@@ -22,6 +22,13 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(message: string) {
+    super(409, message);
+    this.name = "ConflictError";
+  }
+}
+
 export class BookingConflictError extends AppError {
   constructor(message = "The selected time is no longer available. Choose another time.") {
     super(409, message);

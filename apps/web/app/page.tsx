@@ -8,6 +8,8 @@ import { SiteHeader } from "./_components/site-header";
 import {
   formatPrice,
   requestApi,
+  serviceDescription,
+  serviceName,
   type Service,
 } from "./_lib/quickbook";
 import { t } from "@quickbook/translations";
@@ -171,9 +173,11 @@ export default function Home() {
                   </span>
                   <span className="service-arrow">↗</span>
                 </span>
-                <span className="service-name">{t(service.slug)}</span>
+                <span className="service-name">
+                  {serviceName(service.slug, service.name)}
+                </span>
                 <span className="service-description">
-                  {t(`${service.slug}.description`)}
+                  {serviceDescription(service.slug, service.description)}
                 </span>
                 <span className="service-card-bottom">
                   <span>{service.durationMinutes} {t("minutes")}</span>

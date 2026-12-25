@@ -76,7 +76,7 @@ export function createPaymentProvider(
       return new StripePaymentGateway({
         secretKey: requiredEnvironmentValue("STRIPE_SECRET_KEY"),
         webhookSecret: requiredEnvironmentValue("STRIPE_WEBHOOK_SECRET"),
-        webUrl: process.env.WEB_URL ?? "http://localhost:3000",
+        webUrl: process.env.WEB_URL ?? "http://localhost:3001",
       });
     case PaymentProvider.PAYPAL:
       if (!isPayPalSandboxConfigured()) {
@@ -88,7 +88,7 @@ export function createPaymentProvider(
         clientId: requiredEnvironmentValue("PAYPAL_CLIENT_ID"),
         clientSecret: requiredEnvironmentValue("PAYPAL_CLIENT_SECRET"),
         webhookId: requiredEnvironmentValue("PAYPAL_WEBHOOK_ID"),
-        webUrl: process.env.WEB_URL ?? "http://localhost:3000",
+        webUrl: process.env.WEB_URL ?? "http://localhost:3001",
       });
   }
 }

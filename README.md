@@ -30,22 +30,55 @@ environments and must never be configured with live credentials.
    npm run dev
    ```
 
-The web app is available at `http://localhost:3000`; the API listens on
+The web app is available at `http://localhost:3001`; the API listens on
 `http://localhost:4000`.
 
 ## Frontend booking flow
 
-- `/` lists the available services.
-- `/booking/new?serviceId=...` selects an available date and time.
-- `/booking/confirm?...` collects contact details and creates the booking after
-  the customer reviews the appointment.
+- `/` lists the available services. Selecting one opens an in-page booking
+  dialog where the customer chooses an appointment and enters contact details.
+- `/booking/new?serviceId=...` and `/booking/confirm?...` redirect older links
+  into that dialog flow.
 - `/booking/:bookingCode` is the single confirmation and booking-status page;
   it also links to the separate payment step.
 - `/payment?bookingCode=...` starts a mock or configured sandbox payment.
 - `/payment-result?paymentId=...` displays the server-confirmed payment result.
+- `/admin` provides the protected service and appointment administration panel.
 
 The booking details page shows the latest payment state without mixing payment
 initiation into booking creation.
+
+## Admin panel
+
+Set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in the root
+`.env` using a unique password of at least 12 characters and a random session
+secret of at least 32 characters. Values beginning with `replace_with_` in
+`.env.example` are placeholders. The panel uses an expiring HttpOnly,
+SameSite=Strict cookie and accepts state-changing requests only from the
+configured `WEB_URL`. Do not reuse payment keys or commit these values.
+
+All three admin variables are required. Restart the API process after changing
+the root `.env`; the running process reads the file at startup.
+
+The admin can create and edit services, archive or restore them, and add,
+edit, block, or delete their appointments. Service archiving preserves booking
+history. Appointments with any booking history cannot be edited or deleted.
+New appointment times are entered and displayed in `Asia/Dubai`; their end
+times are calculated from the service duration.
+
+Admin API routes are under `/api/v1/admin`. They require a signed admin session
+except the login and logout endpoints:
+
+- `POST /auth/login`, `GET /auth/session`, and `POST /auth/logout`.
+- `GET` and `POST /services`; `PATCH` and `DELETE /services/:serviceId`.
+  `DELETE` archives the service instead of removing its booking history.
+- `GET` and `POST /services/:serviceId/slots`; `PATCH` and `DELETE` a slot by
+  appending `/:slotId`. Slot changes are stored in PostgreSQL through Prisma.
+
+After a successful save, the frontend reloads the relevant service or
+appointment list from the API, so displayed data reflects persisted state.
+Service slugs must be unique and use lowercase English letters, numbers, and
+hyphens.
 
 ## Booking API
 
