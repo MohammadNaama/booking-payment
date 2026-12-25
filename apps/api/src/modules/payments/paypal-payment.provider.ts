@@ -56,7 +56,7 @@ function returnUrl(base: string, paymentId: string, cancelled = false) {
     provider: "PAYPAL",
     ...(cancelled ? { cancelled: "1" } : {}),
   });
-  return `${base.replace(/\/$/, "")}/payment-result?${query}`;
+  return `${base.replace(/\/$/, "")}/?${query}`;
 }
 
 export class PayPalPaymentGateway implements PaymentProvider {

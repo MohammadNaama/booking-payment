@@ -95,12 +95,12 @@ export class StripePaymentGateway implements PaymentProvider {
         ],
         success_url: webUrl(
           this.config.webUrl,
-          "/payment-result",
+          "/",
           `${successQuery}&session_id={CHECKOUT_SESSION_ID}`,
         ),
         cancel_url: webUrl(
           this.config.webUrl,
-          "/payment-result",
+          "/",
           cancelQuery,
         ),
       },

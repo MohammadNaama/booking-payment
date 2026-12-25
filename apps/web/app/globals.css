@@ -1248,6 +1248,38 @@ select:focus-visible {
   min-width: 240px;
 }
 
+.booking-modal-detail-list {
+  width: 100%;
+  text-align: start;
+}
+
+.booking-modal-payment {
+  display: grid;
+  gap: 14px;
+}
+
+.booking-modal-payment .booking-modal-heading {
+  margin-bottom: 0;
+}
+
+.booking-modal-payment-controls {
+  margin-top: 0;
+}
+
+.booking-modal-payment-status {
+  margin-top: 0;
+}
+
+.booking-modal-payment-status .button,
+.booking-modal-payment-status .admin-secondary-button {
+  justify-self: start;
+  margin-top: 5px;
+}
+
+.booking-modal-payment .booking-modal-actions {
+  margin-top: 0;
+}
+
 @keyframes booking-overlay-in {
   from {
     opacity: 0;

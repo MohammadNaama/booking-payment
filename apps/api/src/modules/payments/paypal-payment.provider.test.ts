@@ -71,6 +71,14 @@ test("creates a PayPal Sandbox order and captures it server-side", async () => {
     currency: "AED",
   };
   const order = await provider.initiatePayment(request);
+  const createOrderRequest = calls.find(({ url }) =>
+    url.endsWith("/v2/checkout/orders"),
+  );
+  const checkoutPayload = JSON.parse(
+    String(createOrderRequest?.init?.body),
+  ) as {
+    application_context: { return_url: string; cancel_url: string };
+  };
   const captured = await provider.capturePayment!({
     paymentId: request.paymentId,
     providerReference: order.providerReference,
@@ -81,6 +89,14 @@ test("creates a PayPal Sandbox order and captures it server-side", async () => {
   assert.equal(order.checkoutUrl, "https://sandbox.paypal.test/approve");
   assert.equal(captured.status, PaymentStatus.SUCCEEDED);
   assert.equal(captured.eventId, "paypal_capture_CAPTURE-123");
+  assert.match(
+    checkoutPayload.application_context.return_url,
+    /^http:\/\/localhost:3001\/\?paymentId=payment_123&provider=PAYPAL$/,
+  );
+  assert.match(
+    checkoutPayload.application_context.cancel_url,
+    /^http:\/\/localhost:3001\/\?paymentId=payment_123&provider=PAYPAL&cancelled=1$/,
+  );
   assert.ok(calls.every(({ url }) => url.startsWith("https://api-m.sandbox.paypal.com/")));
 });
 

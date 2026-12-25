@@ -36,13 +36,17 @@ The web app is available at `http://localhost:3001`; the API listens on
 ## Frontend booking flow
 
 - `/` lists the available services. Selecting one opens an in-page booking
-  dialog where the customer chooses an appointment and enters contact details.
+  dialog where the customer chooses an appointment, enters contact details,
+  reviews the saved booking, and completes the mock payment flow without
+  navigating to booking or payment pages.
 - `/booking/new?serviceId=...` and `/booking/confirm?...` redirect older links
   into that dialog flow.
 - `/booking/:bookingCode` is the single confirmation and booking-status page;
   it also links to the separate payment step.
-- `/payment?bookingCode=...` starts a mock or configured sandbox payment.
-- `/payment-result?paymentId=...` displays the server-confirmed payment result.
+- `/payment?bookingCode=...` and `/payment-result?paymentId=...` remain
+  available for direct links. After Stripe or PayPal Sandbox checkout, the
+  customer returns to `/` and the modal resumes with the server-confirmed
+  payment state.
 - `/admin` provides the protected service and appointment administration panel.
 
 The booking details page shows the latest payment state without mixing payment

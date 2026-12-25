@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 
 type BookingSearchParams = {
   [key: string]: string | string[] | undefined;
 };
 
-export default async function ChooseSlotPage({
+async function ChooseSlotPageContent({
   searchParams,
 }: {
   searchParams: Promise<BookingSearchParams>;
@@ -12,6 +13,7 @@ export default async function ChooseSlotPage({
   const { serviceId, slotId } = await searchParams;
   if (typeof serviceId !== "string") {
     redirect("/#services");
+    return null;
   }
 
   const query = new URLSearchParams({ serviceId });
@@ -19,4 +21,17 @@ export default async function ChooseSlotPage({
     query.set("slotId", slotId);
   }
   redirect(`/?${query.toString()}`);
+  return null;
+}
+
+export default function ChooseSlotPage({
+  searchParams,
+}: {
+  searchParams: Promise<BookingSearchParams>;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <ChooseSlotPageContent searchParams={searchParams} />
+    </Suspense>
+  );
 }

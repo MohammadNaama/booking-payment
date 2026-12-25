@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { BookingModal } from "./_components/booking-modal";
 import { SiteHeader } from "./_components/site-header";
 import {
@@ -10,18 +11,30 @@ import {
   requestApi,
   serviceDescription,
   serviceName,
+  type Booking,
+  type Payment,
   type Service,
 } from "./_lib/quickbook";
 import { t } from "@quickbook/translations";
 
-export default function Home() {
+function HomeContent() {
+  const searchParams = useSearchParams();
+  const paymentId = searchParams.get("paymentId");
+  const serviceId = searchParams.get("serviceId");
+  const initialSlotQuery = searchParams.get("slotId") ?? undefined;
+  const paypalToken = searchParams.get("token");
+  const paymentCancelled = searchParams.get("cancelled") === "1";
   const [services, setServices] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [bookingService, setBookingService] = useState<Service | null>(null);
   const [initialSlotId, setInitialSlotId] = useState<string | undefined>();
+  const [resumedBooking, setResumedBooking] = useState<Booking | undefined>();
+  const [resumedPayment, setResumedPayment] = useState<Payment | undefined>();
+  const [paypalReturnToken, setPaypalReturnToken] = useState<string | null>(null);
+  const [paymentWasCancelled, setPaymentWasCancelled] = useState(false);
   const serviceTriggerRef = useRef<HTMLButtonElement | null>(null);
-  const deepLinkHandledRef = useRef(false);
+  const handledPaymentIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,28 +63,75 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    if (!services.length || deepLinkHandledRef.current) {
+    if (
+      !services.length ||
+      !paymentId ||
+      handledPaymentIdRef.current === paymentId
+    ) {
       return;
     }
 
-    const url = new URL(window.location.href);
-    const serviceId = url.searchParams.get("serviceId");
-    if (!serviceId) {
-      return;
+    const validPaymentId = paymentId;
+    handledPaymentIdRef.current = validPaymentId;
+    let active = true;
+    async function resumePayment() {
+      try {
+        const payment = await requestApi<Payment>(
+          `/api/v1/payments/${encodeURIComponent(validPaymentId)}`,
+        );
+        const booking = await requestApi<Booking>(
+          `/api/v1/bookings/${encodeURIComponent(payment.bookingCode)}`,
+        );
+        const service =
+          services.find((item) => item.slug === booking.service.slug) ?? {
+            id: "",
+            slug: booking.service.slug,
+            name: booking.service.name,
+            description: "",
+            durationMinutes: booking.service.durationMinutes,
+            price: booking.amount,
+            currency: booking.currency,
+          };
+        if (active) {
+          setResumedBooking(booking);
+          setResumedPayment(payment);
+          setPaypalReturnToken(paypalToken);
+          setPaymentWasCancelled(paymentCancelled);
+          setBookingService(service);
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+      } catch (requestError) {
+        if (active) {
+          setError(
+            requestError instanceof Error
+              ? requestError.message
+              : t("Could not load payment details."),
+          );
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+      }
     }
 
-    deepLinkHandledRef.current = true;
-    const service = services.find((item) => item.id === serviceId);
-    if (service) {
-      setBookingService(service);
-      setInitialSlotId(url.searchParams.get("slotId") ?? undefined);
-    }
-    window.history.replaceState(null, "", url.pathname);
-  }, [services]);
+    void resumePayment();
+    return () => {
+      active = false;
+    };
+  }, [paymentCancelled, paymentId, paypalToken, services]);
+
+  const linkedService =
+    services.find((service) => service.id === serviceId) ?? null;
+  const modalService = bookingService ?? linkedService;
 
   function closeBookingModal() {
     setBookingService(null);
     setInitialSlotId(undefined);
+    setResumedBooking(undefined);
+    setResumedPayment(undefined);
+    setPaypalReturnToken(null);
+    setPaymentWasCancelled(false);
+    if (serviceId || paymentId) {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     window.requestAnimationFrame(() => serviceTriggerRef.current?.focus());
   }
 
@@ -162,6 +222,10 @@ export default function Home() {
                 onClick={(event) => {
                   serviceTriggerRef.current = event.currentTarget;
                   setInitialSlotId(undefined);
+                  setResumedBooking(undefined);
+                  setResumedPayment(undefined);
+                  setPaypalReturnToken(null);
+                  setPaymentWasCancelled(false);
                   setBookingService(service);
                 }}
                 key={service.id}
@@ -218,17 +282,31 @@ export default function Home() {
         <span>{t("Learn booking step by step — no real payments")}</span>
         <a href="#services">{t("Explore services")} <span>↗</span></a>
       </footer>
-      {bookingService && (
+      {modalService && (
         <BookingModal
-          initialSlotId={initialSlotId}
-          onBookingCreated={() => {
-            setBookingService(null);
-            setInitialSlotId(undefined);
-          }}
+          initialSlotId={initialSlotId ?? initialSlotQuery}
+          initialBooking={resumedBooking}
+          initialPayment={resumedPayment}
+          paypalToken={paypalReturnToken}
+          paymentCancelled={paymentWasCancelled}
           onClose={closeBookingModal}
-          service={bookingService}
+          service={modalService}
         />
       )}
     </main>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense
+      fallback={
+        <main className="state-panel">
+          <p>{t("Loading available sessions…")}</p>
+        </main>
+      }
+    >
+      <HomeContent />
+    </Suspense>
   );
 }
