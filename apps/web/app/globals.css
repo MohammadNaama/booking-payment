@@ -1185,6 +1185,7 @@ select:focus-visible {
 
 .booking-modal-page .time-choice-heading {
   margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 .booking-modal-page .booking-form {
@@ -1869,7 +1870,6 @@ select:focus-visible {
 
 .service-summary {
   align-items: flex-start;
-  padding: 0 0 19px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -1911,6 +1911,7 @@ select:focus-visible {
   margin-top: 8px;
   font-size: 12px;
   font-weight: 700;
+  padding-bottom: 10px;
 }
 
 .date-picker {
@@ -1996,6 +1997,7 @@ select:focus-visible {
   margin: -5px 0 0;
   color: var(--muted);
   font-size: 11px;
+  margin-bottom: 10px;
 }
 
 .time-choice-grid {

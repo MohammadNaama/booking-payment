@@ -59,6 +59,22 @@ function assertSameRequest(
 }
 
 export class PaymentRepository {
+  async findBookingAmount(bookingCode: string) {
+    const booking = await prisma.booking.findUnique({
+      where: { bookingCode },
+      select: { amount: true, currency: true },
+    });
+
+    if (!booking) {
+      throw new NotFoundError("The requested booking was not found.");
+    }
+
+    return {
+      amount: booking.amount.toString(),
+      currency: booking.currency,
+    };
+  }
+
   async createOrGet(input: CreatePaymentInput) {
     try {
       const result = await prisma.$transaction(

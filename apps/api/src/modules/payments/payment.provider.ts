@@ -51,6 +51,7 @@ export interface CapturePaymentRequest {
 
 export interface PaymentProvider {
   readonly name: PaymentProviderName;
+  validatePaymentAmount?(amount: string, currency: string): void;
   initiatePayment(
     request: ProviderPaymentRequest,
   ): Promise<ProviderPaymentResult>;

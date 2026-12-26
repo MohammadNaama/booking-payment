@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import Stripe from "stripe";
 import { PaymentStatus } from "../../generated/prisma/client";
-import { PaymentWebhookVerificationError } from "../../shared/app-error";
+import {
+  PaymentConflictError,
+  PaymentWebhookVerificationError,
+} from "../../shared/app-error";
 import { StripePaymentGateway } from "./stripe-payment.provider";
 
 const webhookSecret = "whsec_unit_test_secret";
@@ -15,6 +18,18 @@ function createGateway() {
     webUrl: "http://localhost:3001",
   });
 }
+
+test("rejects AED Stripe payments below the official minimum before Checkout", () => {
+  const provider = createGateway();
+
+  assert.throws(
+    () => provider.validatePaymentAmount("0.02", "AED"),
+    (error: unknown) =>
+      error instanceof PaymentConflictError &&
+      error.message.includes("at least AED 2.00"),
+  );
+  assert.doesNotThrow(() => provider.validatePaymentAmount("2.00", "AED"));
+});
 
 test("accepts a correctly signed Stripe Checkout success event", async () => {
   const stripe = new Stripe("sk_test_unit_test_key");

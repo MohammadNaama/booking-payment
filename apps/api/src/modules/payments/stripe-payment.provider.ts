@@ -5,6 +5,7 @@ import {
 } from "../../generated/prisma/client";
 import {
   PaymentConfigurationError,
+  PaymentConflictError,
   PaymentProviderError,
   PaymentWebhookVerificationError,
 } from "../../shared/app-error";
@@ -59,9 +60,20 @@ export class StripePaymentGateway implements PaymentProvider {
     this.client = new Stripe(config.secretKey);
   }
 
+  validatePaymentAmount(amount: string, currency: string): void {
+    const minorUnits = toMinorUnits(amount);
+    if (currency.toUpperCase() === "AED" && minorUnits < 200n) {
+      throw new PaymentConflictError(
+        "Stripe Sandbox requires at least AED 2.00. Update the service price and create a new booking, or use the local mock gateway.",
+      );
+    }
+  }
+
   async initiatePayment(
     request: ProviderPaymentRequest,
   ): Promise<ProviderPaymentResult> {
+    this.validatePaymentAmount(request.amount, request.currency);
+
     const successQuery = new URLSearchParams({
       paymentId: request.paymentId,
       provider: "STRIPE",

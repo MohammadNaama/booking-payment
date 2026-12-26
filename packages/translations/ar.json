@@ -110,6 +110,7 @@
   "Choose a test payment provider. The server will confirm the result after the payment is completed.": "اختر بوابة الدفع التجريبية، وسنؤكد النتيجة من الخادم بعد إتمام العملية",
   "Could not load payment details.": "تعذّر تحميل تفاصيل الدفع",
   "Could not start the payment.": "تعذّر بدء عملية الدفع",
+  "Stripe Sandbox requires at least AED 2.00. Update the service price and create a new booking, or use the local mock gateway.": "يتطلب Stripe Sandbox مبلغًا لا يقل عن 2.00 درهم. عدّل سعر الخدمة وأنشئ حجزًا جديدًا، أو استخدم بوابة المحاكاة المحلية",
   "Open your booking details to continue to payment.": "افتح صفحة تفاصيل الحجز للمتابعة إلى الدفع",
   "Back to services": "العودة للخدمات",
   "Booking": "الحجز",

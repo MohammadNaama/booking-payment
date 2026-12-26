@@ -131,11 +131,16 @@ for local delivery, use a trusted HTTPS tunnel and configure that URL in the
 PayPal Developer Dashboard.
 
 The UI lets you select any configured provider. Stripe Checkout is hosted by
-Stripe; a return redirect only opens a status page, while the verified webhook
+Stripe; returning from it resumes the booking modal, while the verified webhook
 updates the payment. PayPal captures through the API after approval and also
 supports verified webhooks. Neither flow stores card details. Use Stripe's
 documented test card `4242 4242 4242 4242`, any future expiry date, and any
 three-digit CVC. Use PayPal Sandbox buyer and seller accounts for PayPal tests.
+
+Stripe's documented minimum for AED is 2.00 AED when settling in AED. QuickBook
+checks this before creating a payment attempt. If a service is priced below the
+Stripe minimum, update its price in `/admin` and create a new booking; booking
+amounts are snapshots and do not change when the service price is edited.
 
 With `MOCK`, outcomes are `SUCCESS`, `FAILURE`, `REFUSED`, `DELAYED`, and
 `TIMEOUT`. A delayed mock payment remains `PROCESSING` until its simulated

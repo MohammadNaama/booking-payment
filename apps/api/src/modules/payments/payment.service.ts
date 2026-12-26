@@ -59,6 +59,16 @@ export class PaymentService {
     input: StartPaymentDto,
     idempotencyKey: string,
   ): Promise<{ payment: ReturnType<typeof toPaymentView>; created: boolean }> {
+    if (this.provider.validatePaymentAmount) {
+      const bookingAmount = await this.repository.findBookingAmount(
+        input.bookingCode,
+      );
+      this.provider.validatePaymentAmount(
+        bookingAmount.amount,
+        bookingAmount.currency,
+      );
+    }
+
     const requestFingerprint = createHash("sha256")
       .update(
         JSON.stringify({
