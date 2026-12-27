@@ -15,7 +15,7 @@ environments and must never be configured with live credentials.
 2. Apply pending database migrations:
 
    ```sh
-   npx prisma migrate deploy
+   npm run db:deploy
    ```
 
 3. Add the repeatable demo services and availability:
@@ -91,12 +91,49 @@ hyphens.
 - `POST /api/v1/bookings` — create a temporary booking; it expires after
   15 minutes if payment is not completed.
 - `GET /api/v1/bookings/:bookingCode` — retrieve the booking status.
-- `POST /api/v1/bookings/:bookingCode/cancel` — cancel a pending booking using
-  the customer email supplied at booking time.
+- `POST /api/v1/bookings/:bookingCode/cancel` — legacy cancellation endpoint,
+  now requiring a verified customer session.
 
 Booking creation uses a serializable database transaction and a partial unique
 index so concurrent requests cannot reserve the same slot. Expired and
 cancelled bookings release their slots.
+
+## My Bookings
+
+Customers can open `/my-bookings`, enter the email used for their booking, and
+verify ownership using a six-digit code sent through Resend. The code expires
+after 10 minutes, can be used once, and allows at most five verification
+attempts. A new code invalidates earlier codes; resend is limited to once every
+60 seconds. Requests are limited to five per email and twenty per IP address
+per hour.
+
+The API stores only an HMAC of each OTP and session token. `CUSTOMER_AUTH_SECRET`
+must be a unique random value of at least 32 characters. After verification, the
+API issues a 30-day HttpOnly, SameSite cookie (Secure in production). Booking
+list and cancellation endpoints derive the customer email from that validated
+session rather than accepting it from the browser.
+
+The customer endpoints are `POST /api/v1/my-bookings/auth/request-code`,
+`POST /api/v1/my-bookings/auth/verify-code`, `GET /api/v1/my-bookings/auth/session`,
+`POST /api/v1/my-bookings/auth/logout`, `GET /api/v1/my-bookings`, and
+`POST /api/v1/my-bookings/:bookingCode/cancel`.
+
+Configure `RESEND_API_KEY` in the root `.env`. Local development defaults to
+Resend's test sender, which is restricted by Resend to its allowed test
+recipient. To deliver to other addresses, verify a sender domain and set
+`RESEND_FROM_EMAIL`; production always requires this verified sender.
+Restart the API after changing environment values, then apply the new migration
+and regenerate Prisma Client:
+
+```sh
+npm run db:deploy
+npm run db:generate
+```
+
+Only upcoming bookings still awaiting payment may be cancelled, and only before
+the appointment starts and while no payment is processing. Confirmed bookings
+are read-only; self-service cancellation and refunds for paid bookings are not
+available.
 
 ## Payment API and sandbox setup
 

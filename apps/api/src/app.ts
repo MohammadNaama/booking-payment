@@ -5,6 +5,7 @@ import { paymentsRouter } from "./modules/payments/payments.routes";
 import { paymentWebhooksRouter } from "./modules/payments/payment-webhooks.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
 import { servicesRouter } from "./modules/services/services.routes";
+import { customerAuthRouter } from "./modules/customer-auth/customer-auth.routes";
 import { httpErrorHandler } from "./shared/http-error-handler";
 
 export const app = express();
@@ -23,6 +24,7 @@ app.get("/health", (_request, response) => {
 });
 
 app.use("/api/v1/admin", adminRouter);
+app.use("/api/v1/my-bookings", customerAuthRouter);
 app.use("/api/v1/services", servicesRouter);
 app.use("/api/v1/bookings", bookingsRouter);
 app.use("/api/v1/payments", paymentsRouter);

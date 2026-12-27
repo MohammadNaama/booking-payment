@@ -112,6 +112,45 @@ model Booking {
   @@index([status, expiresAt])
 }
 
+model CustomerOtpChallenge {
+  id           String    @id @default(cuid())
+  email        String
+  emailDigest  String
+  ipDigest     String
+  codeHash     String
+  attempts     Int       @default(0)
+  expiresAt    DateTime  @db.Timestamptz(3)
+  resendAfter  DateTime  @db.Timestamptz(3)
+  consumedAt   DateTime? @db.Timestamptz(3)
+  invalidatedAt DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([emailDigest, createdAt])
+  @@index([ipDigest, createdAt])
+}
+
+model CustomerAuthRequest {
+  id          String   @id @default(cuid())
+  emailDigest String
+  ipDigest    String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([emailDigest, createdAt])
+  @@index([ipDigest, createdAt])
+}
+
+model CustomerSession {
+  id         String    @id @default(cuid())
+  email      String
+  tokenHash  String    @unique
+  expiresAt  DateTime  @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([email, expiresAt])
+  @@index([expiresAt])
+}
+
 model Payment {
   id                String          @id @default(cuid())
   bookingId         String

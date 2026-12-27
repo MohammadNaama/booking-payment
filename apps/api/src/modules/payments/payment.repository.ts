@@ -95,6 +95,7 @@ export class PaymentRepository {
 
           const booking = await transaction.booking.findUnique({
             where: { bookingCode: input.bookingCode },
+            include: { availabilitySlot: { select: { startsAt: true } } },
           });
 
           if (!booking) {
@@ -102,14 +103,16 @@ export class PaymentRepository {
           }
 
           const now = new Date();
+          const appointmentHasStarted = booking.availabilitySlot.startsAt <= now;
           if (
             booking.status !== BookingStatus.PENDING_PAYMENT ||
-            (booking.expiresAt !== null && booking.expiresAt <= now)
+            (booking.expiresAt !== null && booking.expiresAt <= now) ||
+            appointmentHasStarted
           ) {
             if (
               booking.status === BookingStatus.PENDING_PAYMENT &&
-              booking.expiresAt !== null &&
-              booking.expiresAt <= now
+              ((booking.expiresAt !== null && booking.expiresAt <= now) ||
+                appointmentHasStarted)
             ) {
               await transaction.booking.update({
                 where: { id: booking.id },
@@ -286,6 +289,7 @@ export class PaymentRepository {
                 id: payment.bookingId,
                 status: BookingStatus.PENDING_PAYMENT,
                 OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+                availabilitySlot: { startsAt: { gt: now } },
               },
               data: {
                 status: BookingStatus.CONFIRMED,
@@ -298,7 +302,10 @@ export class PaymentRepository {
                 where: {
                   id: payment.bookingId,
                   status: BookingStatus.PENDING_PAYMENT,
-                  expiresAt: { lte: now },
+                  OR: [
+                    { expiresAt: { lte: now } },
+                    { availabilitySlot: { startsAt: { lte: now } } },
+                  ],
                 },
                 data: { status: BookingStatus.EXPIRED },
               });

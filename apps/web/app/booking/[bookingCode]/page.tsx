@@ -6,7 +6,6 @@ import {
   Suspense,
   useEffect,
   useState,
-  type FormEvent,
 } from "react";
 import { SiteHeader } from "../../_components/site-header";
 import { t } from "@quickbook/translations";
@@ -36,9 +35,6 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
   const [payment, setPayment] = useState<Payment | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [cancellationOpen, setCancellationOpen] = useState(false);
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
 
   async function refreshDetails() {
@@ -88,31 +84,6 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
       active = false;
     };
   }, [bookingCode]);
-
-  async function cancelBooking(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setCancelling(true);
-    setError("");
-    try {
-      const updatedBooking = await requestApi<Booking>(
-        `/api/v1/bookings/${encodeURIComponent(bookingCode)}/cancel`,
-        {
-          method: "POST",
-          body: JSON.stringify({ customerEmail }),
-        },
-      );
-      setBooking(updatedBooking);
-      setCancellationOpen(false);
-    } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : t("Could not cancel the booking."),
-      );
-    } finally {
-      setCancelling(false);
-    }
-  }
 
   const paymentInProgress =
     payment?.status === "INITIATED" || payment?.status === "PROCESSING";
@@ -208,42 +179,10 @@ function BookingDetailsContent({ bookingCode }: { bookingCode: string }) {
             )}
 
             {booking.status === "PENDING_PAYMENT" &&
-              !paymentInProgress &&
-              !cancellationOpen && (
-                <button
-                  className="cancel-booking"
-                  onClick={() => setCancellationOpen(true)}
-                  type="button"
-                >
-                  {t("Cancel booking")}
-                </button>
-              )}
-
-            {cancellationOpen && booking.status === "PENDING_PAYMENT" && (
-              <form className="booking-form cancellation-form" onSubmit={cancelBooking}>
-                <label>
-                  {t("Email address used for this booking")}
-                  <input
-                    autoComplete="email"
-                    onChange={(event) => setCustomerEmail(event.target.value)}
-                    required
-                    type="email"
-                    value={customerEmail}
-                  />
-                </label>
-                <div className="flow-actions">
-                  <button
-                    className="text-link-button"
-                    onClick={() => setCancellationOpen(false)}
-                    type="button"
-                  >
-                    {t("Keep booking")}
-                  </button>
-                  <button className="cancel-confirm-button" disabled={cancelling}>
-                    {cancelling ? t("Cancelling…") : t("Confirm cancellation")}
-                  </button>
-                </div>
-              </form>
+            !paymentInProgress && (
+              <Link className="cancel-booking" href="/my-bookings">
+                {t("Sign in to My Bookings to manage or cancel this booking")}
+              </Link>
             )}
 
             <button

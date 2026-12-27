@@ -22,6 +22,9 @@ export function SiteHeader() {
         <Link href="/#services" className="nav-cta">
           {t("Book a session")} <span>↗</span>
         </Link>
+        <Link href="/my-bookings" className="nav-cta">
+          {t("My Bookings")} <span>⌂</span>
+        </Link>
         <Link href="/admin" className="nav-cta">
           {t("Admin")} <span>?</span>
         </Link>

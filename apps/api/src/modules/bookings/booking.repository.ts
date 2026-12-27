@@ -1,10 +1,15 @@
 import {
   BookingStatus,
+  PaymentStatus,
   Prisma,
   SlotStatus,
 } from "../../generated/prisma/client";
 import { prisma } from "../../config/prisma";
-import { BookingConflictError, NotFoundError } from "../../shared/app-error";
+import {
+  AppError,
+  BookingConflictError,
+  NotFoundError,
+} from "../../shared/app-error";
 import type { CreateBookingDto } from "./booking.dto";
 
 const bookingWithService = {
@@ -106,30 +111,89 @@ export class BookingRepository {
         bookingCode,
         customerEmail,
         status: BookingStatus.PENDING_PAYMENT,
-        expiresAt: { lte: now },
+        OR: [
+          { expiresAt: { lte: now } },
+          { availabilitySlot: { startsAt: { lte: now } } },
+        ],
       },
       data: { status: BookingStatus.EXPIRED },
     });
 
-    const result = await prisma.booking.updateMany({
-      where: {
-        bookingCode,
-        customerEmail,
-        status: BookingStatus.PENDING_PAYMENT,
-        OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-      },
-      data: {
-        status: BookingStatus.CANCELLED,
-        cancelledAt: now,
-      },
-    });
+    try {
+      return await prisma.$transaction(
+        async (transaction) => {
+          const booking = await transaction.booking.findFirst({
+            where: { bookingCode, customerEmail },
+            include: {
+              availabilitySlot: true,
+              payments: {
+                where: {
+                  status: {
+                    in: [PaymentStatus.INITIATED, PaymentStatus.PROCESSING],
+                  },
+                },
+                select: { id: true },
+                take: 1,
+              },
+            },
+          });
+          if (!booking) {
+            throw new NotFoundError("The requested booking was not found.");
+          }
+          if (
+            booking.status !== BookingStatus.PENDING_PAYMENT ||
+            booking.availabilitySlot.startsAt <= now
+          ) {
+            throw new AppError(
+              409,
+              "Only upcoming bookings awaiting payment can be cancelled online.",
+            );
+          }
+          if (booking.payments.length > 0) {
+            throw new AppError(
+              409,
+              "This booking has a payment in progress and cannot be cancelled yet.",
+            );
+          }
 
-    if (result.count === 0) {
-      throw new NotFoundError(
-        "No cancellable booking was found for the provided details.",
+          const result = await transaction.booking.updateMany({
+            where: {
+              id: booking.id,
+              status: BookingStatus.PENDING_PAYMENT,
+              OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+              availabilitySlot: { startsAt: { gt: now } },
+              payments: {
+                none: {
+                  status: {
+                    in: [PaymentStatus.INITIATED, PaymentStatus.PROCESSING],
+                  },
+                },
+              },
+            },
+            data: { status: BookingStatus.CANCELLED, cancelledAt: now },
+          });
+          if (result.count !== 1) {
+            throw new AppError(
+              409,
+              "The booking changed and can no longer be cancelled.",
+            );
+          }
+
+          return transaction.booking.findUnique({
+            where: { bookingCode },
+            include: bookingWithService,
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2034"
+      ) {
+        throw new BookingConflictError();
+      }
+      throw error;
     }
-
-    return this.findByCode(bookingCode);
   }
 }

@@ -28,7 +28,10 @@ test(
     const fixtures: Array<{ serviceId: string; slotId: string; bookingId: string }> =
       [];
 
-    async function createBooking(label: string) {
+    async function createBooking(
+      label: string,
+      startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000),
+    ) {
       const suffix = randomUUID();
       const service = await prisma.service.create({
         data: {
@@ -40,7 +43,6 @@ test(
           currency: "AED",
         },
       });
-      const startsAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
       const slot = await prisma.availabilitySlot.create({
         data: {
           serviceId: service.id,
@@ -136,16 +138,59 @@ test(
         providerReference: `mock_${delayed.payment.id}`,
         status: "SUCCEEDED",
       }, { headers: {} });
+      const delayedSlot = await prisma.booking.findUniqueOrThrow({
+        where: { id: delayedBooking.id },
+        select: { availabilitySlotId: true },
+      });
+      await prisma.availabilitySlot.update({
+        where: { id: delayedSlot.availabilitySlotId },
+        data: { startsAt: new Date(Date.now() - 60 * 1000) },
+      });
       const completed = await delayedService.handleProviderEvent(event);
       const duplicate = await delayedService.handleProviderEvent(event);
 
       assert.equal(completed.status, PaymentStatus.SUCCEEDED);
       assert.equal(duplicate.status, PaymentStatus.SUCCEEDED);
       assert.equal(
+        (
+          await prisma.booking.findUniqueOrThrow({
+            where: { id: delayedBooking.id },
+          })
+        ).status,
+        BookingStatus.EXPIRED,
+      );
+      assert.equal(
         await prisma.paymentEvent.count({
           where: { paymentId: delayed.payment.id },
         }),
         3,
+      );
+
+      const startedBooking = await createBooking(
+        "started",
+        new Date(Date.now() - 60 * 1000),
+      );
+      await assert.rejects(
+        new PaymentService(
+          repository,
+          new MockPaymentGateway("DELAYED"),
+        ).start(
+          {
+            bookingCode: startedBooking.bookingCode,
+            provider: "MOCK",
+            outcome: "DELAYED",
+          },
+          "started-request-001",
+        ),
+        PaymentConflictError,
+      );
+      assert.equal(
+        (
+          await prisma.booking.findUniqueOrThrow({
+            where: { id: startedBooking.id },
+          })
+        ).status,
+        BookingStatus.EXPIRED,
       );
 
       const failedBooking = await createBooking("retry");
