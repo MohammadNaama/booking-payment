@@ -57,12 +57,26 @@ initiation into booking creation.
 Set `ADMIN_USERNAME`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in the root
 `.env` using a unique password of at least 12 characters and a random session
 secret of at least 32 characters. Values beginning with `replace_with_` in
-`.env.example` are placeholders. The panel uses an expiring HttpOnly,
-SameSite=Strict cookie and accepts state-changing requests only from the
-configured `WEB_URL`. Do not reuse payment keys or commit these values.
+`.env.example` are placeholders. The panel uses an expiring HttpOnly cookie
+scoped to `/api/v1/admin`; local development uses `SameSite=Strict`, while
+production uses `SameSite=None; Secure` so the separate Vercel frontend and API
+origins can send the cookie. State-changing requests are accepted only from the
+configured `WEB_URL`, which is the CSRF origin check. Do not reuse payment
+keys or commit these values.
 
 All three admin variables are required. Restart the API process after changing
-the root `.env`; the running process reads the file at startup.
+the root `.env`; the running process reads the file at startup. In a deployment,
+configure `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, and
+`WEB_URL` as API runtime environment variables. Every API instance must use the
+same `ADMIN_SESSION_SECRET` so it can verify sessions created by another
+instance. Configure `NEXT_PUBLIC_API_URL` in the web deployment to point to the
+API origin.
+
+For customer email verification in production, set `RESEND_API_KEY` and a
+verified `RESEND_FROM_EMAIL` on the API deployment. The API reads deployment
+environment variables from `process.env`; the root `.env` file is only a local
+development source and is not expected to exist on Vercel. Redeploy/restart the
+API after changing its environment configuration.
 
 The admin can create and edit services, archive or restore them, and add,
 edit, block, or delete their appointments. Service archiving preserves booking

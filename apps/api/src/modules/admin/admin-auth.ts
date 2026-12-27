@@ -50,8 +50,10 @@ function signature(expiresAt: string, secret: string): string {
 }
 
 function sessionCookie(value: string, maxAge: number): string {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  return `${ADMIN_SESSION_COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/api/v1/admin; Max-Age=${maxAge}${secure}`;
+  const isProduction = process.env.NODE_ENV === "production";
+  const sameSite = isProduction ? "None" : "Strict";
+  const secure = isProduction ? "; Secure" : "";
+  return `${ADMIN_SESSION_COOKIE}=${value}; HttpOnly; SameSite=${sameSite}; Path=/api/v1/admin; Max-Age=${maxAge}${secure}`;
 }
 
 function readSessionCookie(request: Request): string | undefined {
