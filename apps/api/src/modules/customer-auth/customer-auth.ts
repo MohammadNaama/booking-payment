@@ -6,6 +6,13 @@ export const CUSTOMER_SESSION_COOKIE = "quickbook_customer_session";
 
 const repository = new CustomerAuthRepository();
 
+function customerSessionCookie(value: string, maxAge: number): string {
+  const isProduction = process.env.NODE_ENV === "production";
+  const sameSite = isProduction ? "None" : "Lax";
+  const secure = isProduction ? "; Secure" : "";
+  return `${CUSTOMER_SESSION_COOKIE}=${value}; HttpOnly; SameSite=${sameSite}; Path=/api/v1/my-bookings; Max-Age=${maxAge}${secure}`;
+}
+
 function readSessionToken(request: Request): string | undefined {
   const cookieHeader = request.headers.cookie;
   if (!cookieHeader) {
@@ -25,21 +32,13 @@ export function setCustomerSessionCookie(
   token: string,
 ) {
   const maxAge = 30 * 24 * 60 * 60;
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  response.setHeader(
-    "Set-Cookie",
-    `${CUSTOMER_SESSION_COOKIE}=${token}; HttpOnly; SameSite=Lax; Path=/api/v1/my-bookings; Max-Age=${maxAge}${secure}`,
-  );
+  response.setHeader("Set-Cookie", customerSessionCookie(token, maxAge));
 }
 
 export function clearCustomerSessionCookie(
   response: { setHeader: (name: string, value: string) => void },
 ) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  response.setHeader(
-    "Set-Cookie",
-    `${CUSTOMER_SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/api/v1/my-bookings; Max-Age=0${secure}`,
-  );
+  response.setHeader("Set-Cookie", customerSessionCookie("", 0));
 }
 
 export const requireCustomerSession: RequestHandler = async (

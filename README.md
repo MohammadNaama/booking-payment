@@ -123,9 +123,10 @@ per hour.
 
 The API stores only an HMAC of each OTP and session token. `CUSTOMER_AUTH_SECRET`
 must be a unique random value of at least 32 characters. After verification, the
-API issues a 30-day HttpOnly, SameSite cookie (Secure in production). Booking
-list and cancellation endpoints derive the customer email from that validated
-session rather than accepting it from the browser.
+API issues a 30-day HttpOnly cookie. Production uses `SameSite=None; Secure` so
+the separate web and API origins can send it; local development retains
+`SameSite=Lax`. Booking list and cancellation endpoints derive the customer
+email from that validated session rather than accepting it from the browser.
 
 The customer endpoints are `POST /api/v1/my-bookings/auth/request-code`,
 `POST /api/v1/my-bookings/auth/verify-code`, `GET /api/v1/my-bookings/auth/session`,
